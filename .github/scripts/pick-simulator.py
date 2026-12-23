@@ -3,13 +3,16 @@
 Reads `xcrun simctl list devices available --json` from standard input.
 """
 import json
+import re
 import sys
 
 best = None
 for runtime, devices in json.load(sys.stdin)["devices"].items():
-    if ".iOS-" not in runtime:
+    # Device-specific runtimes such as "iOS-27-0-iPhone19" are skipped.
+    match = re.search(r"\.iOS-(\d+(?:-\d+)*)$", runtime)
+    if match is None:
         continue
-    version = tuple(int(part) for part in runtime.split(".iOS-")[1].split("-"))
+    version = tuple(int(part) for part in match.group(1).split("-"))
     for device in devices:
         name = device["name"]
         if not name.startswith("iPhone"):
