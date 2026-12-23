@@ -61,4 +61,15 @@ extension Color {
             blue: Double(hex & 0xFF) / 255
         )
     }
+
+    init?(hexString: String) {
+        guard hexString.count == 6, let value = UInt32(hexString, radix: 16) else { return nil }
+        self.init(hex: value)
+    }
+
+    var hexString: String {
+        let color = resolve(in: EnvironmentValues())
+        func byte(_ part: Float) -> Int { Int((min(max(part, 0), 1) * 255).rounded()) }
+        return String(format: "%02X%02X%02X", byte(color.red), byte(color.green), byte(color.blue))
+    }
 }

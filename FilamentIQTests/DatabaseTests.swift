@@ -150,6 +150,7 @@ import Testing
         draft.printerRate = "0.75"
         draft.markup = "30"
         draft.failureAllowance = "8.875"
+        draft.taxRate = "8.25"
         return draft
     }
 
@@ -172,6 +173,8 @@ import Testing
         #expect(settings.electricityRateMicros == 153_400)
         #expect(settings.markupMicros == 300_000)
         #expect(settings.failureAllowanceMicros == 88_750)
+        #expect(settings.taxRateMicros == 82_500)
+        #expect(settings.quoteValidityDays == 30)
         #expect(try container.mainContext.fetchCount(FetchDescriptor<ActivityEvent>()) == 1)
 
         let reloaded = SettingsDraft(settings: settings, locale: us)

@@ -7,6 +7,7 @@ struct SettingsDraft: Equatable {
     enum Field: String, CaseIterable, Hashable {
         case businessName, email, phone
         case electricityRate, laborRate, printerRate, markup, failureAllowance
+        case taxRate, quoteValidity
     }
 
     /// Checked values, ready to store.
@@ -21,6 +22,13 @@ struct SettingsDraft: Equatable {
         var markupMicros: Int
         var failureAllowanceMicros: Int
         var accent: AccentChoice
+        var address: String
+        var logo: Data?
+        var measurement: MeasurementSystem
+        var taxName: String
+        var taxRateMicros: Int
+        var quoteTerms: String
+        var quoteValidityDays: Int
     }
 
     static let supportedCurrencies = [
@@ -40,68 +48,62 @@ struct SettingsDraft: Equatable {
     var markup = ""
     var failureAllowance = ""
     var accent = AccentChoice.violet
+    var address = ""
+    var logo: Data?
+    var measurement = MeasurementSystem.metric
+    var taxName = ""
+    var taxRate = ""
+    var quoteTerms = ""
+    var quoteValidity = "30"
 
     init() {}
 
     init(settings: BusinessSettings, locale: Locale = .current) {
-        func text(_ micros: Int, multiplier: Decimal = 1) -> String {
-            micros == 0 ? "" : DecimalInput.text(for: Micros.decimal(micros) * multiplier, locale: locale)
-        }
         businessName = settings.businessName
         email = settings.email
         phone = settings.phone
         currencyCode = settings.currencyCode
-        electricityRate = text(settings.electricityRateMicros)
-        laborRate = text(settings.laborRateMicros)
-        printerRate = text(settings.printerRateMicros)
-        markup = text(settings.markupMicros, multiplier: 100)
-        failureAllowance = text(settings.failureAllowanceMicros, multiplier: 100)
+        electricityRate = FormText.micros(settings.electricityRateMicros, locale: locale)
+        laborRate = FormText.micros(settings.laborRateMicros, locale: locale)
+        printerRate = FormText.micros(settings.printerRateMicros, locale: locale)
+        markup = FormText.micros(settings.markupMicros, multiplier: 100, locale: locale)
+        failureAllowance = FormText.micros(settings.failureAllowanceMicros, multiplier: 100, locale: locale)
         accent = settings.accent
+        address = settings.address
+        logo = settings.logo
+        measurement = settings.measurement
+        taxName = settings.taxName
+        taxRate = FormText.micros(settings.taxRateMicros, multiplier: 100, locale: locale)
+        quoteTerms = settings.quoteTerms
+        quoteValidity = String(settings.quoteValidityDays)
     }
 
     /// Returns checked values, or a message for each field that needs fixing.
-    func validated(locale: Locale = .current) -> Result<Values, ValidationErrors> {
-        var errors: [Field: String] = [:]
-
-        func micros(_ text: String, _ field: Field, maximum: Decimal, isPercent: Bool = false) -> Int {
-            do {
-                let number = try DecimalInput.parse(text, maximum: maximum, locale: locale)
-                return Micros.from(isPercent ? number / 100 : number) ?? 0
-            } catch DecimalInputError.negative {
-                errors[field] = "Enter zero or more."
-            } catch DecimalInputError.tooLarge(let limit) {
-                errors[field] = "Enter \(DecimalInput.text(for: limit, locale: locale)) or less."
-            } catch {
-                errors[field] = "Enter a number, such as \(DecimalInput.text(for: Decimal(15) / 10, locale: locale))."
-            }
-            return 0
+    func validated(locale: Locale = .current) -> Result<Values, FieldErrors<Field>> {
+        var check = FormCheck<Field>(locale: locale)
+        if !email.trimmed.isEmpty && !Self.looksLikeEmail(email.trimmed) {
+            check.fail(.email, "Enter an address such as name@example.com.")
         }
-
-        let name = businessName.trimmingCharacters(in: .whitespacesAndNewlines)
-        if name.isEmpty { errors[.businessName] = "Enter your business name." }
-
-        let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmedEmail.isEmpty && !Self.looksLikeEmail(trimmedEmail) {
-            errors[.email] = "Enter an address such as name@example.com."
-        }
-
         let values = Values(
-            businessName: name,
-            email: trimmedEmail,
-            phone: phone.trimmingCharacters(in: .whitespacesAndNewlines),
+            businessName: check.required(businessName, .businessName, "Enter your business name."),
+            email: email.trimmed,
+            phone: phone.trimmed,
             currencyCode: currencyCode,
-            electricityRateMicros: micros(electricityRate, .electricityRate, maximum: 1_000),
-            laborRateMicros: micros(laborRate, .laborRate, maximum: 100_000),
-            printerRateMicros: micros(printerRate, .printerRate, maximum: 100_000),
-            markupMicros: micros(markup, .markup, maximum: 10_000, isPercent: true),
-            failureAllowanceMicros: micros(failureAllowance, .failureAllowance, maximum: 100, isPercent: true),
-            accent: accent
+            electricityRateMicros: check.micros(electricityRate, .electricityRate, maximum: 1_000),
+            laborRateMicros: check.micros(laborRate, .laborRate, maximum: 100_000),
+            printerRateMicros: check.micros(printerRate, .printerRate, maximum: 100_000),
+            markupMicros: check.percentMicros(markup, .markup, maximum: 10_000),
+            failureAllowanceMicros: check.percentMicros(failureAllowance, .failureAllowance, maximum: 100),
+            accent: accent,
+            address: address.trimmed,
+            logo: logo,
+            measurement: measurement,
+            taxName: taxName.trimmed,
+            taxRateMicros: check.percentMicros(taxRate, .taxRate, maximum: 100),
+            quoteTerms: quoteTerms.trimmed,
+            quoteValidityDays: check.wholeNumber(quoteValidity, .quoteValidity, range: 1...365)
         )
-        return errors.isEmpty ? .success(values) : .failure(ValidationErrors(messages: errors))
-    }
-
-    struct ValidationErrors: Error, Equatable {
-        var messages: [Field: String]
+        return check.messages.isEmpty ? .success(values) : .failure(FieldErrors(messages: check.messages))
     }
 
     private static func looksLikeEmail(_ text: String) -> Bool {

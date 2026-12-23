@@ -46,6 +46,7 @@ final class AppLaunch {
             // Changes are saved by services, all together or not at all.
             container.mainContext.autosaveEnabled = false
             _ = try SettingsService(context: container.mainContext).current()
+            try MaterialProfileService(context: container.mainContext).addBuiltInTypes()
             return .ready(container)
         } catch {
             return .failed(error.localizedDescription)

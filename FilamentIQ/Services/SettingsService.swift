@@ -14,7 +14,7 @@ struct SettingsService {
         let settings = BusinessSettings()
         settings.currencyCode = SettingsDraft.defaultCurrency
         context.insert(settings)
-        try saveOrUndo()
+        try context.saveOrUndo()
         return settings
     }
 
@@ -30,19 +30,17 @@ struct SettingsService {
         settings.markupMicros = values.markupMicros
         settings.failureAllowanceMicros = values.failureAllowanceMicros
         settings.accent = values.accent
+        settings.address = values.address
+        settings.logo = values.logo
+        settings.measurement = values.measurement
+        settings.taxName = values.taxName
+        settings.taxRateMicros = values.taxRateMicros
+        settings.quoteTerms = values.quoteTerms
+        settings.quoteValidityDays = values.quoteValidityDays
         settings.updatedAt = .now
         context.insert(ActivityEvent(
             kind: .settingsUpdated, message: "Business settings updated", relatedID: settings.id
         ))
-        try saveOrUndo()
-    }
-
-    private func saveOrUndo() throws {
-        do {
-            try context.save()
-        } catch {
-            context.rollback()
-            throw error
-        }
+        try context.saveOrUndo()
     }
 }

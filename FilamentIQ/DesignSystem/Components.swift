@@ -170,19 +170,18 @@ struct SecondaryButtonStyle: ButtonStyle {
 }
 
 /// A labeled text box with an optional unit and an error line under it.
-struct InputField<Field: Hashable>: View {
+struct InputField: View {
     let label: String
     @Binding var text: String
     var unit: String?
-    var placeholder = ""
     var error: String?
-    var keyboard: UIKeyboardType = .default
+    var keyboard: UIKeyboardType?
     var capitalization: TextInputAutocapitalization = .sentences
-    let field: Field
-    var focus: FocusState<Field?>.Binding
+    var isMultiline = false
     let identifier: String
 
     @Environment(\.accent) private var accent
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
@@ -190,17 +189,19 @@ struct InputField<Field: Hashable>: View {
                 .font(.subheadline)
                 .foregroundStyle(Palette.textSecondary)
                 .accessibilityHidden(true)
-            HStack(spacing: Spacing.s) {
+            HStack(alignment: isMultiline ? .top : .center, spacing: Spacing.s) {
                 TextField(
                     label, text: $text,
-                    prompt: Text(placeholder).foregroundStyle(Palette.textSecondary.opacity(0.7))
+                    prompt: Text(unit == nil ? "" : "0").foregroundStyle(Palette.textSecondary.opacity(0.7)),
+                    axis: isMultiline ? .vertical : .horizontal
                 )
                 .labelsHidden()
+                .lineLimit(isMultiline ? 3...8 : 1...1)
                 .foregroundStyle(Palette.textPrimary)
-                .keyboardType(keyboard)
+                .keyboardType(keyboard ?? (unit == nil ? .default : .decimalPad))
                 .textInputAutocapitalization(capitalization)
-                .autocorrectionDisabled()
-                .focused(focus, equals: field)
+                .autocorrectionDisabled(!isMultiline)
+                .focused($isFocused)
                 .accessibilityLabel(unit.map { "\(label), \($0)" } ?? label)
                 .accessibilityIdentifier(identifier)
                 if let unit {
@@ -211,6 +212,7 @@ struct InputField<Field: Hashable>: View {
                 }
             }
             .padding(.horizontal, Spacing.m)
+            .padding(.vertical, isMultiline ? Spacing.m : 0)
             .frame(minHeight: 48)
             .background(Palette.field, in: .rect(cornerRadius: Radius.control))
             .overlay {
@@ -218,7 +220,7 @@ struct InputField<Field: Hashable>: View {
                     .strokeBorder(borderColor, lineWidth: borderColor == Palette.border ? 1 : 1.5)
             }
             .contentShape(.rect)
-            .onTapGesture { focus.wrappedValue = field }
+            .onTapGesture { isFocused = true }
             if let error {
                 Label(error, systemImage: "exclamationmark.circle.fill")
                     .font(.footnote)
@@ -230,6 +232,48 @@ struct InputField<Field: Hashable>: View {
 
     private var borderColor: Color {
         if error != nil { return Palette.critical }
-        return focus.wrappedValue == field ? accent.foreground : Palette.border
+        return isFocused ? accent.foreground : Palette.border
     }
+}
+
+/// A label on the left with a menu, toggle or value on the right.
+struct FormRow<Content: View>: View {
+    let label: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            Text(label)
+                .font(.subheadline)
+                .foregroundStyle(Palette.textSecondary)
+            Spacer(minLength: Spacing.s)
+            content
+        }
+        .frame(minHeight: 44)
+    }
+}
+
+/// A fact on a detail screen. Empty values are left out.
+struct DetailRow: View {
+    let label: String
+    let value: String
+
+    var body: some View {
+        if !value.isEmpty {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
+                Text(label).foregroundStyle(Palette.textSecondary)
+                Spacer(minLength: Spacing.s)
+                Text(value)
+                    .foregroundStyle(Palette.textPrimary)
+                    .multilineTextAlignment(.trailing)
+            }
+            .font(.subheadline)
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+@MainActor
+func hideKeyboard() {
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
 }
