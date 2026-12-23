@@ -74,3 +74,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: sh .github/scripts/publish-results.sh "app ${{ steps.test.outcome }}"
+
+  ipa:
+    name: Sideload build
+    needs: app
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned IPA
+        id: build
+        run: bash .github/scripts/build-ipa.sh
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          gh release create "v$VERSION-build.$GITHUB_RUN_NUMBER" "build/FilamentIQ-$VERSION.ipa" \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Filament IQ $VERSION (build $GITHUB_RUN_NUMBER)" \
+            --notes-file .github/release-notes.md
