@@ -9,6 +9,6 @@ let package = Package(
     ],
     targets: [
         .target(name: "FilamentIQCore"),
-        .testTarget(name: "FilamentIQCoreTests", dependencies: ["FilamentIQCore"])
+        .testTarget(name: "FilamentIQCoreTests", dependencies: ["FilamentIQCore"], resources: [.copy("Fixtures")])
     ]
 )

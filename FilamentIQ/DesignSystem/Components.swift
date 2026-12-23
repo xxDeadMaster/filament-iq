@@ -247,7 +247,8 @@ struct FormRow<Content: View>: View {
                 .font(.subheadline)
                 .foregroundStyle(Palette.textSecondary)
             Spacer(minLength: Spacing.s)
-            content
+            // The chosen value gets the room first, so short values stay on one line.
+            content.layoutPriority(1)
         }
         .frame(minHeight: 44)
     }
