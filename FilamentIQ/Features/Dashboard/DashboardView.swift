@@ -5,7 +5,7 @@ import SwiftUI
 
 struct DashboardView: View {
     private enum Sheet: Identifiable {
-        case material, printer
+        case fdm, resin, material, printer
         var id: Self { self }
     }
 
@@ -60,6 +60,8 @@ struct DashboardView: View {
         .navigationTitle("Dashboard")
         .sheet(item: $sheet) { sheet in
             switch sheet {
+            case .fdm: CalculatorEditor(technology: .fdm)
+            case .resin: CalculatorEditor(technology: .resin)
             case .material: MaterialEditor(material: nil)
             case .printer: PrinterEditor(printer: nil)
             }
@@ -172,6 +174,10 @@ struct DashboardView: View {
     private var quickActions: some View {
         CardView {
             SectionTitle(text: "Quick actions")
+            Button("Price an FDM job") { sheet = .fdm }
+                .buttonStyle(SecondaryButtonStyle())
+            Button("Price a resin job") { sheet = .resin }
+                .buttonStyle(SecondaryButtonStyle())
             Button("Add material") { sheet = .material }
                 .buttonStyle(SecondaryButtonStyle())
                 .accessibilityIdentifier("dashboard.addMaterial")

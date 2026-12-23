@@ -1,10 +1,10 @@
 import SwiftData
 import SwiftUI
 
-/// The tabs that exist today. Calculator and Projects join this list in the
-/// phase that builds them, so no tab ever leads to an unfinished screen.
+/// The tabs that exist today. Projects joins this list in the phase
+/// that builds it, so no tab ever leads to an unfinished screen.
 enum AppTab: Hashable {
-    case dashboard, inventory, more
+    case dashboard, calculator, inventory, more
 }
 
 enum MoreDestination: Hashable {
@@ -45,6 +45,9 @@ struct RootView: View {
         TabView(selection: $router.selectedTab) {
             Tab("Dashboard", systemImage: "square.grid.2x2", value: AppTab.dashboard) {
                 NavigationStack { DashboardView() }
+            }
+            Tab("Calculator", systemImage: "function", value: AppTab.calculator) {
+                NavigationStack { CalculatorView() }
             }
             Tab("Inventory", systemImage: "shippingbox", value: AppTab.inventory) {
                 NavigationStack(path: $router.inventoryPath) { InventoryView() }

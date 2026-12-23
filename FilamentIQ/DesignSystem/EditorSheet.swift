@@ -5,6 +5,8 @@ import SwiftUI
 struct EditorSheet<Content: View>: View {
     let title: String
     let hasChanges: Bool
+    /// Stays visible below the form while it scrolls.
+    var footer: AnyView?
     /// Returns true when saved. Returns false when fields need fixing.
     let onSave: () throws -> Bool
     @ViewBuilder let content: Content
@@ -28,6 +30,7 @@ struct EditorSheet<Content: View>: View {
                     .padding(Spacing.l)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .safeAreaInset(edge: .bottom, spacing: 0) { footer }
             }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
