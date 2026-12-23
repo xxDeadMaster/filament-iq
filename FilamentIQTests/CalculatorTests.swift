@@ -74,7 +74,7 @@ import Testing
             base.materials[0].amount = "200"
             base.rateIncludesMaintenance = false
             base.wastePolicy = .everything
-            for field in [CalculatorNumber.printingHours, .watts, .electricityRate, .hourlyRate, .laborRate] {
+            for field in [CalculatorNumber.printingHours, .watts, .electricityRate, .hourlyRate, .laborRate, .designHours] {
                 base.numbers[field] = "10"
             }
             let fields = technology == .fdm ? CalculatorNumber.fdmFields.map(\.0) : CalculatorNumber.resinFields.map(\.0)
