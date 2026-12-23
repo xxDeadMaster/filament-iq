@@ -36,7 +36,7 @@ extension ModelContext {
 }
 
 /// Collects a message for each field that needs fixing while a form is read.
-struct FormCheck<Field: Hashable> {
+struct FormCheck<Field: Hashable & Sendable> {
     private(set) var messages: [Field: String] = [:]
     let locale: Locale
 
@@ -109,7 +109,7 @@ enum FormText {
     static func whole(_ value: Int) -> String { value == 0 ? "" : String(value) }
 }
 
-struct FieldErrors<Field: Hashable>: Error, Equatable {
+struct FieldErrors<Field: Hashable & Sendable>: Error, Equatable {
     var messages: [Field: String]
 }
 

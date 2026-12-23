@@ -94,6 +94,7 @@ struct PhotoField: View {
     @State private var failure: String?
 
     var body: some View {
+        let pickerTitle = data == nil ? "Add \(label.lowercased())" : "Replace"
         VStack(alignment: .leading, spacing: Spacing.m) {
             if let data, let image = UIImage(data: data) {
                 Image(uiImage: image)
@@ -105,7 +106,7 @@ struct PhotoField: View {
             }
             HStack(spacing: Spacing.m) {
                 PhotosPicker(selection: $selection, matching: .images) {
-                    Label(data == nil ? "Add \(label.lowercased())" : "Replace", systemImage: "photo")
+                    Label(pickerTitle, systemImage: "photo")
                         .frame(minHeight: 44)
                 }
                 if data != nil {
