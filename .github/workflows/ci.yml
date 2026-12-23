@@ -1,0 +1,99 @@
+name: Build and test
+
+on:
+  push:
+    branches-ignore: [ci-results]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+# A newer push replaces a running build, which saves Mac minutes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Calculation package (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$GITHUB_WORKSPACE/results"
+          swift test --package-path Packages/FilamentIQCore 2>&1 | tee "$GITHUB_WORKSPACE/results/core.log"
+      - name: Publish failure log
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh .github/scripts/publish-results.sh "core tests FAILED"
+
+  app:
+    name: iPhone app
+    needs: core
+    runs-on: xcode-27
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test in the simulator
+        id: test
+        run: |
+          set -o pipefail
+          mkdir -p results
+          xcodebuild -version | tee results/xcode.txt
+          xcrun simctl list devices available --json > /tmp/devices.json
+          DEVICE=$(python3 .github/scripts/pick-simulator.py < /tmp/devices.json 2> results/device.txt)
+          cat results/device.txt
+          xcodebuild test \
+            -project FilamentIQ.xcodeproj \
+            -scheme FilamentIQ \
+            -destination "id=$DEVICE" \
+            -resultBundlePath results/Tests.xcresult \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee results/app.log
+      - name: Collect screenshots
+        if: always()
+        run: |
+          if [ -d results/Tests.xcresult ]; then
+            xcrun xcresulttool export attachments --path results/Tests.xcresult --output-path results/attachments || true
+            xcrun xcresulttool get test-results summary --path results/Tests.xcresult > results/summary.json || true
+            rm -rf results/Tests.xcresult
+          fi
+      - name: Publish results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh .github/scripts/publish-results.sh "app ${{ steps.test.outcome }}"
+
+  ipa:
+    name: Sideload build
+    needs: app
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned IPA
+        id: build
+        run: bash .github/scripts/build-ipa.sh
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          gh release create "v$VERSION-build.$GITHUB_RUN_NUMBER" "build/FilamentIQ-$VERSION.ipa" \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Filament IQ $VERSION (build $GITHUB_RUN_NUMBER)" \
+            --notes-file .github/release-notes.md
