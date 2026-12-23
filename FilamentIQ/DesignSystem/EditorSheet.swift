@@ -43,11 +43,8 @@ struct EditorSheet<Content: View>: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save).accessibilityIdentifier("editor.save")
                 }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Done", action: hideKeyboard)
-                }
             }
+            .keyboardDoneButton()
         }
         .tint(accent.foreground)
         .interactiveDismissDisabled(hasChanges)
@@ -65,6 +62,16 @@ struct EditorSheet<Content: View>: View {
 }
 
 extension View {
+    /// Number keyboards have no return key, so every screen with fields needs this.
+    func keyboardDoneButton() -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done", action: hideKeyboard)
+            }
+        }
+    }
+
     func failureAlert(_ title: String, message: Binding<String?>) -> some View {
         alert(title, isPresented: Binding(
             get: { message.wrappedValue != nil }, set: { if !$0 { message.wrappedValue = nil } }

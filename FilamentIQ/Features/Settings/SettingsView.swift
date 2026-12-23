@@ -31,12 +31,7 @@ struct SettingsView: View {
         }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done", action: hideKeyboard)
-            }
-        }
+        .keyboardDoneButton()
         .onAppear(perform: load)
         .onChange(of: draft) { errors = [:] }
         .sensoryFeedback(.success, trigger: saveCount)

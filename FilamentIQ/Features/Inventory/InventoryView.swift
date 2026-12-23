@@ -37,7 +37,7 @@ struct InventoryView: View {
                     }
                     .padding(Spacing.l)
                 }
-                .searchable(text: $filter.search, prompt: "Brand, type, color or location")
+                .searchable(text: $filter.search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Brand, type, color or location")
             }
         }
         .navigationTitle("Inventory")

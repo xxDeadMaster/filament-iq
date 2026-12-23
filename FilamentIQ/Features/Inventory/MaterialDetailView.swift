@@ -53,6 +53,8 @@ struct MaterialDetailView: View {
             }
             .padding(Spacing.l)
         }
+        .scrollDismissesKeyboard(.interactively)
+        .keyboardDoneButton()
         .navigationTitle(material.displayName)
         .toolbar { ToolbarItem(placement: .primaryAction) { actionsMenu } }
         .sheet(item: $sheet) { sheet in
@@ -191,13 +193,13 @@ struct MaterialDetailView: View {
     private var estimateCard: some View {
         CardView {
             SectionTitle(text: "Prints you can still make")
-            InputField(label: "Used per print", text: $perPrint, unit: unit, identifier: "material.perPrint")
             if let grams = try? DecimalInput.parse(perPrint, maximum: 1_000_000), let micros = Micros.from(grams),
                let prints = StockMath.printsAvailable(remainingMicros: material.remainingMicros, perPrintMicros: micros) {
                 Text("About \(prints) \(prints == 1 ? "print" : "prints"), if every \(containerName) can be used up.")
                     .foregroundStyle(Palette.textPrimary)
                     .accessibilityIdentifier("material.printsLeft")
             }
+            InputField(label: "Used per print", text: $perPrint, unit: unit, identifier: "material.perPrint")
         }
     }
 

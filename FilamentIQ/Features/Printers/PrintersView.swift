@@ -39,7 +39,7 @@ struct PrintersView: View {
         }
         .navigationTitle("Printers")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $search, prompt: "Name, make or model")
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Name, make or model")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Add printer", systemImage: "plus") { isAdding = true }
