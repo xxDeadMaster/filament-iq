@@ -1,38 +1,24 @@
 import XCTest
 
-@MainActor
-final class FoundationFlowTests: XCTestCase {
-    override func setUp() async throws {
-        continueAfterFailure = false
-    }
-
+final class FoundationFlowTests: AppFlowTestCase {
     func testSettingsSurviveRestart() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-resetTestStore"]
-        app.launch()
+        launch(reset: true)
+        XCTAssertTrue(app.buttons["emptyState.action"].waitForExistence(timeout: 30))
+        capture("01-dashboard-new-user")
+        app.buttons["emptyState.action"].tap()
 
-        let setUp = app.buttons["emptyState.action"]
-        XCTAssertTrue(setUp.waitForExistence(timeout: 30))
-        capture(app, "01-dashboard-new-user")
-        setUp.tap()
-
-        let name = app.textFields["settings.businessName"]
-        XCTAssertTrue(name.waitForExistence(timeout: 10))
-        capture(app, "02-settings-empty")
-
+        XCTAssertTrue(app.textFields["settings.businessName"].waitForExistence(timeout: 10))
         // Saving without a name must explain the problem instead of saving.
         app.buttons["settings.save"].tap()
         XCTAssertTrue(app.staticTexts["Enter your business name."].waitForExistence(timeout: 5))
-        capture(app, "03-settings-error")
 
-        name.tap()
-        name.typeText("Test Prints")
-        fill(app, "settings.electricityRate", "0.1534")
-        fill(app, "settings.laborRate", "25")
-        fill(app, "settings.printerRate", "0.75")
-        fill(app, "settings.markup", "30")
-        dismissKeyboard(app)
-        capture(app, "04-settings-filled")
+        fill("settings.businessName", "Test Prints")
+        fill("settings.electricityRate", "0.1534")
+        fill("settings.laborRate", "25")
+        fill("settings.printerRate", "0.75")
+        fill("settings.markup", "30")
+        fill("settings.taxRate", "8.25")
+        capture("02-settings")
 
         let save = app.buttons["settings.save"]
         save.tap()
@@ -40,40 +26,15 @@ final class FoundationFlowTests: XCTestCase {
         wait(for: [saved], timeout: 10)
 
         app.terminate()
-        app.launchArguments = ["-uiTesting"]
-        app.launch()
-
+        launch(reset: false)
         let businessName = app.staticTexts["dashboard.businessName"]
         XCTAssertTrue(businessName.waitForExistence(timeout: 30))
         XCTAssertEqual(businessName.label, "Test Prints")
-        capture(app, "05-dashboard-after-restart")
 
-        app.tabBars.buttons["More"].tap()
-        XCTAssertTrue(app.buttons["more.settings"].waitForExistence(timeout: 10))
-        capture(app, "06-more")
-        app.buttons["more.settings"].tap()
+        openTab("More")
+        tapButton("more.settings")
         let rate = app.textFields["settings.electricityRate"]
         XCTAssertTrue(rate.waitForExistence(timeout: 10))
         XCTAssertEqual(rate.value as? String, "0.1534")
-    }
-
-    private func fill(_ app: XCUIApplication, _ identifier: String, _ text: String) {
-        dismissKeyboard(app)
-        let field = app.textFields[identifier]
-        for _ in 0..<6 where !field.isHittable { app.swipeUp(velocity: .slow) }
-        field.tap()
-        field.typeText(text)
-    }
-
-    private func dismissKeyboard(_ app: XCUIApplication) {
-        let done = app.buttons["Done"]
-        if done.exists && done.isHittable { done.tap() }
-    }
-
-    private func capture(_ app: XCUIApplication, _ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
     }
 }

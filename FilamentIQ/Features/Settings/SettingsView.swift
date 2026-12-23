@@ -11,7 +11,6 @@ struct SettingsView: View {
     @State private var errors: [SettingsDraft.Field: String] = [:]
     @State private var saveError: String?
     @State private var saveCount = 0
-    @FocusState private var focus: SettingsDraft.Field?
 
     var body: some View {
         ScreenBackground {
@@ -21,6 +20,7 @@ struct SettingsView: View {
                         businessCard
                         ratesCard
                         pricingCard
+                        quoteCard
                         appearanceCard
                     }
                     .padding(Spacing.l)
@@ -34,21 +34,13 @@ struct SettingsView: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Done") { focus = nil }
+                Button("Done", action: hideKeyboard)
             }
         }
         .onAppear(perform: load)
         .onChange(of: draft) { errors = [:] }
         .sensoryFeedback(.success, trigger: saveCount)
-        .alert("Settings were not saved", isPresented: showsSaveError) {
-            Button("OK") { saveError = nil }
-        } message: {
-            Text(saveError ?? "")
-        }
-    }
-
-    private var showsSaveError: Binding<Bool> {
-        Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })
+        .failureAlert("Settings were not saved", message: $saveError)
     }
 
     private var businessCard: some View {
@@ -57,11 +49,22 @@ struct SettingsView: View {
             input("Business name", $draft.businessName, .businessName, capitalization: .words)
             input("Email", $draft.email, .email, keyboard: .emailAddress, capitalization: .never)
             input("Phone", $draft.phone, .phone, keyboard: .phonePad)
+            InputField(label: "Address", text: $draft.address, capitalization: .words, isMultiline: true, identifier: "settings.address")
+            PhotoField(label: "Logo", data: $draft.logo, keepsTransparency: true)
             pickerRow("Currency") {
                 Picker("Currency", selection: $draft.currencyCode) {
                     ForEach(currencies, id: \.self) { code in
                         Text("\(code) \(Locale.current.localizedString(forCurrencyCode: code) ?? "")").tag(code)
                     }
+                }
+            }
+            Text("Changing this does not convert amounts you have already recorded.")
+                .font(.footnote)
+                .foregroundStyle(Palette.textSecondary)
+            pickerRow("Show amounts in") {
+                Picker("Show amounts in", selection: $draft.measurement) {
+                    Text("Metric (g, ml, m)").tag(MeasurementSystem.metric)
+                    Text("US (oz, fl oz, ft)").tag(MeasurementSystem.imperial)
                 }
             }
         }
@@ -84,6 +87,16 @@ struct SettingsView: View {
             SectionTitle(text: "Default pricing")
             input("Markup", $draft.markup, .markup, unit: "%")
             input("Failure allowance", $draft.failureAllowance, .failureAllowance, unit: "%")
+        }
+    }
+
+    private var quoteCard: some View {
+        CardView {
+            SectionTitle(text: "Tax and quotes")
+            InputField(label: "Tax name, such as Sales tax", text: $draft.taxName, identifier: "settings.taxName")
+            input("Tax rate", $draft.taxRate, .taxRate, unit: "%")
+            input("Quotes stay valid for", $draft.quoteValidity, .quoteValidity, unit: "days", keyboard: .numberPad)
+            InputField(label: "Quote terms", text: $draft.quoteTerms, isMultiline: true, identifier: "settings.quoteTerms")
         }
     }
 
@@ -124,7 +137,7 @@ struct SettingsView: View {
     }
 
     private func save(_ scroller: ScrollViewProxy) {
-        focus = nil
+        hideKeyboard()
         switch draft.validated() {
         case .failure(let problems):
             errors = problems.messages
@@ -155,16 +168,8 @@ struct SettingsView: View {
         capitalization: TextInputAutocapitalization = .sentences
     ) -> some View {
         InputField(
-            label: label,
-            text: text,
-            unit: unit,
-            placeholder: unit == nil ? "" : "0",
-            error: errors[field],
-            keyboard: keyboard ?? (unit == nil ? .default : .decimalPad),
-            capitalization: capitalization,
-            field: field,
-            focus: $focus,
-            identifier: "settings.\(field.rawValue)"
+            label: label, text: text, unit: unit, error: errors[field], keyboard: keyboard,
+            capitalization: capitalization, identifier: "settings.\(field.rawValue)"
         )
         .id(field)
     }
