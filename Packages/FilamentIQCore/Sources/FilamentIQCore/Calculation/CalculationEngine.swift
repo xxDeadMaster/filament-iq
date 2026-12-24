@@ -6,6 +6,7 @@ public enum CalculationError: Error, Equatable {
     case bottleSizeMustBePositive
     case marginMustBeBelowOneHundredPercent
     case amountOutOfRange
+    case discountTooLarge
 }
 
 public enum CostKind: String, Codable, CaseIterable, Sendable {

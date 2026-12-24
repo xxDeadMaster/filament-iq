@@ -6,6 +6,10 @@ enum ServiceError: LocalizedError, Equatable {
     case notEnoughStock
     case amountOutOfRange
     case hasHistory(String)
+    case hasPrintRuns(String)
+    case hasPayments(String)
+    case quoteIsLocked
+    case moreThanBalance
 
     var errorDescription: String? {
         switch self {
@@ -15,6 +19,14 @@ enum ServiceError: LocalizedError, Equatable {
             "Enter an amount between zero and the original size."
         case .hasHistory(let name):
             "\(name) has history that your costs depend on. Archive it instead."
+        case .hasPrintRuns(let name):
+            "\(name) has recorded prints that your costs depend on. Remove those prints first, or set the status to Cancelled."
+        case .hasPayments(let name):
+            "\(name) has recorded payments. Remove those payments first."
+        case .quoteIsLocked:
+            "This quote was accepted, so its amounts are locked. Move it back to draft to change it."
+        case .moreThanBalance:
+            "That is more than the balance left on this quote."
         }
     }
 }
