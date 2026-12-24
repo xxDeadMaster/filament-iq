@@ -41,7 +41,7 @@ jobs:
     name: iPhone app (${{ matrix.shard }})
     needs: core
     if: github.ref != 'refs/heads/main'
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -63,7 +63,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p results
-          xcodebuild -version | tee results/xcode.txt
+          bash .github/scripts/use-newest-xcode.sh | tee results/xcode.txt
           xcrun simctl list devices available --json > /tmp/devices.json
           DEVICE=$(python3 .github/scripts/pick-simulator.py < /tmp/devices.json 2> results/device.txt)
           cat results/device.txt
@@ -115,7 +115,7 @@ jobs:
     name: Sideload build
     needs: core
     if: github.ref == 'refs/heads/main'
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 25
     permissions:
       contents: write
@@ -129,7 +129,9 @@ jobs:
           test "$(git show FETCH_HEAD:TREE.txt)" = "$(git rev-parse 'HEAD^{tree}')"
       - name: Build unsigned IPA
         id: build
-        run: bash .github/scripts/build-ipa.sh
+        run: |
+          bash .github/scripts/use-newest-xcode.sh
+          bash .github/scripts/build-ipa.sh
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
