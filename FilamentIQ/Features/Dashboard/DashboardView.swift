@@ -111,7 +111,7 @@ private struct DashboardContent: View {
                     attentionCard(summary)
                     insightsCard(InsightService.insights(report, records: records, currencyCode: business.currencyCode))
                     if report.hasActivity {
-                        BreakdownCard(report: report, records: records)
+                        LeadersCard(report: report, records: records)
                         CostsCard(report: report)
                     }
                     workCard(summary, report)

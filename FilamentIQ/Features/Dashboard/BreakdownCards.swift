@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Who and what the money came from, one question at a time.
-struct BreakdownCard: View {
+struct LeadersCard: View {
     private enum Group: String, CaseIterable {
         case projects = "Projects", customers = "Customers", materials = "Materials", printers = "Printers"
     }
