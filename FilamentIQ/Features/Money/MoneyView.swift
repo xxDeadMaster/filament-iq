@@ -58,22 +58,24 @@ struct MoneyView: View {
 
     @ViewBuilder
     private var monthCard: some View {
-        func isNow(_ date: Date) -> Bool { Calendar.current.isDate(date, equalTo: .now, toGranularity: .month) }
-        let code = business.currencyCode
-        let received = payments.filter { isNow($0.receivedAt) && $0.currencyCode == code }
-        let spent = expenses.filter { isNow($0.date) && $0.currencyCode == code }
         if !(showsExpenses ? expenses.isEmpty : payments.isEmpty) {
             CardView {
                 MetricTile(
                     label: showsExpenses ? "Expenses this month" : "Received this month",
-                    value: DisplayFormat.money(
-                        minor: showsExpenses ? spent.reduce(0) { $0 + $1.amountMinor } : received.reduce(0) { $0 + $1.amountBeforeTaxMinor + $1.taxMinor },
-                        currencyCode: code
-                    ),
+                    value: DisplayFormat.money(minor: monthMinor, currencyCode: business.currencyCode),
                     unit: showsExpenses ? "not counting stock and maintenance" : "tax included"
                 )
             }
         }
+    }
+
+    private var monthMinor: Int {
+        func counts(_ date: Date, _ code: String) -> Bool {
+            code == business.currencyCode && Calendar.current.isDate(date, equalTo: .now, toGranularity: .month)
+        }
+        return showsExpenses
+            ? expenses.filter { counts($0.date, $0.currencyCode) }.reduce(0) { $0 + $1.amountMinor }
+            : payments.filter { counts($0.receivedAt, $0.currencyCode) }.reduce(0) { $0 + $1.amountBeforeTaxMinor + $1.taxMinor }
     }
 
     @ViewBuilder

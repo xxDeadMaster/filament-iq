@@ -12,7 +12,7 @@ enum Measure: String, CaseIterable {
         }
     }
 
-    func minor(_ point: AnalyticsReport.Point) -> Int {
+    @MainActor func minor(_ point: AnalyticsReport.Point) -> Int {
         switch self {
         case .profit: point.profitMinor
         case .revenue: point.revenueMinor
@@ -20,7 +20,7 @@ enum Measure: String, CaseIterable {
         }
     }
 
-    func minor(_ report: AnalyticsReport) -> Int {
+    @MainActor func minor(_ report: AnalyticsReport) -> Int {
         switch self {
         case .profit: report.profitMinor
         case .revenue: report.revenueMinor
@@ -28,7 +28,7 @@ enum Measure: String, CaseIterable {
         }
     }
 
-    func minor(_ before: PeriodComparison) -> Int {
+    @MainActor func minor(_ before: PeriodComparison) -> Int {
         switch self {
         case .profit: before.profitMinor
         case .revenue: before.revenueMinor

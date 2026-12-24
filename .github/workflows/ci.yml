@@ -23,7 +23,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Test
         shell: bash
         run: |
@@ -63,7 +63,7 @@ jobs:
             ios: "18"
             tests: -only-testing:FilamentIQTests -only-testing:FilamentIQUITests/InsightFlowTests
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build and test in the simulator
         env:
           TESTS: ${{ matrix.tests }}
@@ -95,7 +95,7 @@ jobs:
             xcrun xcresulttool get test-results summary --path results/Tests.xcresult > results/summary.json || true
             rm -rf results/Tests.xcresult
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: results-${{ matrix.shard }}
@@ -111,8 +111,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
         with:
           pattern: results-*
           path: results
@@ -133,7 +133,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Confirm that exactly these files passed every test
         run: |
           git fetch -q --depth=1 origin ci-results
