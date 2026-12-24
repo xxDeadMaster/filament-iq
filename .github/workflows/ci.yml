@@ -36,17 +36,30 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: sh .github/scripts/publish-results.sh "core tests FAILED"
 
+  # The tests are split over several Macs that run at the same time.
   app:
-    name: iPhone app
+    name: iPhone app (${{ matrix.shard }})
     needs: core
+    if: github.ref != 'refs/heads/main'
     runs-on: xcode-27
     timeout-minutes: 40
-    permissions:
-      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: units
+            tests: -only-testing:FilamentIQTests -only-testing:FilamentIQUITests/InsightFlowTests
+          - shard: calculator
+            tests: -only-testing:FilamentIQUITests/CalculatorFlowTests
+          - shard: records
+            tests: -only-testing:FilamentIQUITests/FoundationFlowTests -only-testing:FilamentIQUITests/RecordsFlowTests
+          - shard: sales
+            tests: -only-testing:FilamentIQUITests/SalesFlowTests
     steps:
       - uses: actions/checkout@v4
       - name: Build and test in the simulator
-        id: test
+        env:
+          TESTS: ${{ matrix.tests }}
         run: |
           set -o pipefail
           mkdir -p results
@@ -60,6 +73,7 @@ jobs:
             -destination "id=$DEVICE" \
             -resultBundlePath results/Tests.xcresult \
             -parallel-testing-enabled NO \
+            $TESTS \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee results/app.log
       - name: Collect screenshots
         if: always()
@@ -69,15 +83,37 @@ jobs:
             xcrun xcresulttool get test-results summary --path results/Tests.xcresult > results/summary.json || true
             rm -rf results/Tests.xcresult
           fi
-      - name: Publish results
+      - uses: actions/upload-artifact@v4
         if: always()
+        with:
+          name: results-${{ matrix.shard }}
+          path: results
+          retention-days: 7
+
+  results:
+    name: Publish results
+    needs: app
+    if: always() && needs.app.result != 'skipped' && needs.app.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          path: results
+      - name: Save to the ci-results branch
         env:
           GH_TOKEN: ${{ github.token }}
-        run: sh .github/scripts/publish-results.sh "app ${{ steps.test.outcome }}"
+        run: |
+          git rev-parse 'HEAD^{tree}' > results/TREE.txt
+          sh .github/scripts/publish-results.sh "app ${{ needs.app.result }}"
 
   ipa:
     name: Sideload build
-    needs: app
+    needs: core
     if: github.ref == 'refs/heads/main'
     runs-on: xcode-27
     timeout-minutes: 25
@@ -85,6 +121,12 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - name: Confirm that exactly these files passed every test
+        run: |
+          git fetch -q --depth=1 origin ci-results
+          git show FETCH_HEAD:STATUS.txt
+          git show FETCH_HEAD:STATUS.txt | grep -qx "status: app success"
+          test "$(git show FETCH_HEAD:TREE.txt)" = "$(git rev-parse 'HEAD^{tree}')"
       - name: Build unsigned IPA
         id: build
         run: bash .github/scripts/build-ipa.sh
