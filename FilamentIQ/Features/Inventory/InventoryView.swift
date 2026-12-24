@@ -6,6 +6,7 @@ struct InventoryView: View {
     @Query private var materials: [Material]
     @State private var filter = MaterialFilter()
     @State private var isAdding = false
+    @State private var isScanning = false
 
     var body: some View {
         let shown = filter.apply(to: materials)
@@ -18,6 +19,8 @@ struct InventoryView: View {
                             message: "Add the filament and resin you have. Each spool or bottle keeps its own price and amount left.",
                             actionTitle: "Add material", action: { isAdding = true }
                         )
+                        Button("Scan a label") { isScanning = true }
+                            .buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("inventory.scan")
                     }
                     .padding(Spacing.l)
                 }
@@ -43,6 +46,9 @@ struct InventoryView: View {
         .navigationTitle("Inventory")
         .toolbar {
             if !materials.isEmpty {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Scan a label", systemImage: "text.viewfinder") { isScanning = true }
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button("Add material", systemImage: "plus") { isAdding = true }
                         .accessibilityIdentifier("inventory.add")
@@ -50,6 +56,7 @@ struct InventoryView: View {
             }
         }
         .sheet(isPresented: $isAdding) { MaterialEditor(material: nil) }
+        .sheet(isPresented: $isScanning) { ScannerView() }
     }
 
     private var filterBar: some View {

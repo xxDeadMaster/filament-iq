@@ -10,6 +10,7 @@ struct DashboardView: View {
     }
 
     @Environment(AppRouter.self) private var router
+    @Environment(AppLaunch.self) private var launch
     @Environment(\.accent) private var accent
     @Environment(\.business) private var business
     @Query private var allSettings: [BusinessSettings]
@@ -37,6 +38,7 @@ struct DashboardView: View {
         ScreenBackground {
             ScrollView {
                 VStack(spacing: Spacing.l) {
+                    noticeCard
                     if let settings = allSettings.first, !settings.businessName.isEmpty {
                         Text(settings.businessName)
                             .font(.title3.weight(.semibold))
@@ -75,6 +77,29 @@ struct DashboardView: View {
             case .printer: PrinterEditor(printer: nil)
             }
         }
+    }
+
+    @ViewBuilder
+    private var noticeCard: some View {
+        if launch.library.isDemo {
+            CardView {
+                attentionRow("You are looking at sample data", "Tap to go back to your own records", tone: .warning) { router.open(.backup) }
+            }
+        } else if needsBackup {
+            CardView {
+                attentionRow(
+                    launch.lastBackup == nil ? "Your records are not backed up" : "Your last backup is getting old",
+                    "Tap to save a backup file", tone: .warning
+                ) { router.open(.backup) }
+            }
+        }
+    }
+
+    /// Only once there is something worth losing.
+    private var needsBackup: Bool {
+        guard materials.count + projects.count + quotes.count + revenue.count >= 5 else { return false }
+        guard let last = launch.lastBackup else { return true }
+        return Date.now.timeIntervalSince(last) > 14 * 86_400
     }
 
     @ViewBuilder

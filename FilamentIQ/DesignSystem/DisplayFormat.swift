@@ -19,6 +19,10 @@ enum DisplayFormat {
         )
     }
 
+    static func amount(minor: Int, currencyCode: String) -> Decimal {
+        Money(minorUnits: minor, currencyCode: currencyCode).amount
+    }
+
     static func money(minor: Int, currencyCode: String, locale: Locale = .current) -> String {
         Money(minorUnits: minor, currencyCode: currencyCode).amount.formatted(
             .currency(code: currencyCode).locale(locale)

@@ -6,7 +6,7 @@ enum AppTab: Hashable {
 }
 
 enum MoreDestination: Hashable {
-    case quotes, customers, printers, money, settings
+    case quotes, customers, money, analytics, printers, assistant, backup, settings
 }
 
 @MainActor
@@ -103,8 +103,14 @@ struct MoreView: View {
                         .accessibilityIdentifier("more.customers")
                     row("Payments and expenses", "Money in and money out", "banknote", .money)
                         .accessibilityIdentifier("more.money")
+                    row("Analytics", "Revenue, costs and profit over time", "chart.bar", .analytics)
+                        .accessibilityIdentifier("more.analytics")
                     row("Printers", "Hours, running cost and maintenance", "printer", .printers)
                         .accessibilityIdentifier("more.printers")
+                    row("AI Studio", "Ask about your business", "sparkles", .assistant)
+                        .accessibilityIdentifier("more.assistant")
+                    row("Backup and data", "Back up, restore and export", "externaldrive", .backup)
+                        .accessibilityIdentifier("more.backup")
                     row("Settings", "Business details, currency and default rates", "gearshape", .settings)
                         .accessibilityIdentifier("more.settings")
                 }
@@ -117,6 +123,9 @@ struct MoreView: View {
             case .quotes: QuotesView()
             case .customers: CustomersView()
             case .money: MoneyView()
+            case .analytics: AnalyticsView()
+            case .assistant: AIStudioView()
+            case .backup: BackupView()
             case .printers: PrintersView()
             case .settings: SettingsView()
             }
