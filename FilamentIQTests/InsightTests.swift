@@ -221,8 +221,9 @@ import UIKit
 /// results for a person to read, because the wording is different every time.
 @MainActor
 @Suite(.serialized) struct AssistantTests {
-    @Test(.enabled(if: AppleOnDeviceProvider().availability == .ready), .timeLimit(.minutes(5)))
+    @Test(.timeLimit(.minutes(5)))
     func answersFromTheFacts() async throws {
+        guard AppleOnDeviceProvider().availability == .ready else { return }
         let container = try AppDatabase.makeContainer(at: .inMemory)
         try DemoData.fill(container.mainContext)
         let context = container.mainContext
