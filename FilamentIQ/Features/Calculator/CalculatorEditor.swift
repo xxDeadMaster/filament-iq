@@ -6,6 +6,7 @@ struct CalculatorEditor: View {
     @Environment(\.business) private var business
     @Environment(\.modelContext) private var context
     @Query private var allMaterials: [Material]
+    @Query private var customers: [Customer]
     @Query(sort: \Printer.name) private var allPrinters: [Printer]
     @Query(sort: \MaterialProfile.createdAt) private var profiles: [MaterialProfile]
 
@@ -14,9 +15,12 @@ struct CalculatorEditor: View {
     @State private var original: CalculatorDraft
     @State private var needsDefaults: Bool
     @State private var nameError: String?
+    @State private var customerID: UUID?
+    private let originalCustomerID: UUID?
 
     init(technology: PrintTechnology) {
         calculation = nil
+        originalCustomerID = nil
         let start = CalculatorDraft(technology: technology, business: BusinessContext())
         _draft = State(initialValue: start)
         _original = State(initialValue: start)
@@ -25,6 +29,8 @@ struct CalculatorEditor: View {
 
     init(calculation: Calculation, draft: CalculatorDraft) {
         self.calculation = calculation
+        originalCustomerID = calculation.customer?.id
+        _customerID = State(initialValue: calculation.customer?.id)
         _draft = State(initialValue: draft)
         _original = State(initialValue: draft)
         _needsDefaults = State(initialValue: false)
@@ -37,7 +43,7 @@ struct CalculatorEditor: View {
     var body: some View {
         let evaluation = draft.evaluate(currencyCode: currency)
         EditorSheet(
-            title: isFDM ? "FDM calculator" : "Resin calculator", hasChanges: draft != original,
+            title: isFDM ? "FDM calculator" : "Resin calculator", hasChanges: draft != original || customerID != originalCustomerID,
             footer: AnyView(PriceBar(evaluation: evaluation, currencyCode: currency)), onSave: save
         ) {
             jobCard(evaluation)
@@ -70,6 +76,7 @@ struct CalculatorEditor: View {
         CardView {
             SectionTitle(text: "Job")
             InputField(label: "Job name", text: $draft.name, error: nameError, identifier: "calc.name")
+            CustomerPicker(customerID: $customerID)
             InputField(label: "Quantity", text: $draft.quantity, unit: "pieces", error: evaluation.errors[.quantity], keyboard: .numberPad, identifier: "calc.quantity")
             Picker("Numbers below are for", selection: $draft.basis) {
                 Text("The whole job").tag(InputBasis.wholeJob)
@@ -344,7 +351,7 @@ struct CalculatorEditor: View {
         guard nameError == nil, let saved = evaluation.saved, let result = evaluation.result else { return false }
         try CalculationStore(context: context).save(
             name: draft.name.trimmed, technology: draft.technology, quantity: evaluation.quantity,
-            saved: saved, result: result, currencyCode: currency, to: calculation
+            saved: saved, result: result, customer: customers.first { $0.id == customerID }, currencyCode: currency, to: calculation
         )
         return true
     }

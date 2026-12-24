@@ -41,7 +41,6 @@ struct InventoryView: View {
             }
         }
         .navigationTitle("Inventory")
-        .navigationDestination(for: Material.self) { MaterialDetailView(material: $0) }
         .toolbar {
             if !materials.isEmpty {
                 ToolbarItem(placement: .primaryAction) {

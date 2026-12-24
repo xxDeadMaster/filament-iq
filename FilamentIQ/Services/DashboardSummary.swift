@@ -16,14 +16,27 @@ struct DashboardSummary {
     let inventoryValueMinor: Int
     let valueByType: [TypeValue]
     let spentThisMonthMinor: Int
+    /// Payments received this month, before tax.
+    let revenueThisMonthMinor: Int
+    /// Cost of prints finished this month, including failed ones.
+    let productionThisMonthMinor: Int
+    /// Expenses this month that job costs do not already include.
+    let overheadThisMonthMinor: Int
+    let activeProjects: [Project]
+    let activeJobCount: Int
+    let openQuotes: [Quote]
+    let openQuotesMinor: Int
     let lowStock: [Material]
     let maintenanceDue: [(printer: Printer, record: PrinterMaintenance, status: MaintenanceStatus)]
+    var profitThisMonthMinor: Int { revenueThisMonthMinor - productionThisMonthMinor - overheadThisMonthMinor }
+
     /// True when some records use another currency and were left out of the totals.
     let leavesOutOtherCurrencies: Bool
 
     init(
-        materials: [Material], printers: [Printer], expenses: [Expense], currencyCode: String,
-        now: Date = .now, calendar: Calendar = .current
+        materials: [Material], printers: [Printer], expenses: [Expense],
+        projects: [Project] = [], quotes: [Quote] = [], runs: [PrintRun] = [], revenue: [RevenueRecord] = [],
+        currencyCode: String, now: Date = .now, calendar: Calendar = .current
     ) {
         let stocked = materials.filter { !$0.isArchived }
         let active = printers.filter { !$0.isArchived }
@@ -58,9 +71,26 @@ struct DashboardSummary {
         for record in printers.flatMap(\.maintenance) where isThisMonth(record.date) {
             spent += inCurrency(record.costMinor, record.currencyCode)
         }
+        var overhead = 0
         for expense in expenses where isThisMonth(expense.date) {
-            spent += inCurrency(expense.amountMinor, expense.currencyCode)
+            let amount = inCurrency(expense.amountMinor, expense.currencyCode)
+            spent += amount
+            if !expense.isCoveredByJobCosts { overhead += amount }
         }
+        overheadThisMonthMinor = overhead
+        revenueThisMonthMinor = revenue.filter { isThisMonth($0.receivedAt) }
+            .reduce(0) { $0 + inCurrency($1.amountBeforeTaxMinor, $1.currencyCode) }
+        productionThisMonthMinor = runs.filter { isThisMonth($0.finishedAt) }
+            .reduce(0) { $0 + inCurrency($1.actualCostMinor, $1.currencyCode) }
+
+        let running = projects.filter(\.isActive).sorted {
+            ($0.dueDate ?? .distantFuture, $0.name) < ($1.dueDate ?? .distantFuture, $1.name)
+        }
+        activeProjects = running
+        activeJobCount = running.flatMap(\.jobs).filter { $0.status == .queued || $0.status == .printing }.count
+        let open = quotes.filter { $0.displayStatus(now: now) == .sent }
+        openQuotes = open
+        openQuotesMinor = open.reduce(0) { $0 + inCurrency($1.totals.totalMinor, $1.currencyCode) }
         spentThisMonthMinor = spent
 
         lowStock = stocked.filter(\.isLowOnStock).sorted { $0.displayName < $1.displayName }

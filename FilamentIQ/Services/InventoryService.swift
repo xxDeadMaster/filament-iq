@@ -111,11 +111,39 @@ struct InventoryService {
         try context.saveOrUndo()
     }
 
+    // MARK: Used by print runs, which save everything together
+
+    /// Decides which spools or bottles an amount comes from. Without a chosen one,
+    /// it empties the oldest first.
+    static func allocate(
+        _ amountMicros: Int, of material: Material, from chosen: MaterialPurchase?
+    ) throws -> [(purchase: MaterialPurchase, amountMicros: Int)] {
+        guard amountMicros > 0 else { return [] }
+        var left = amountMicros
+        var plan: [(purchase: MaterialPurchase, amountMicros: Int)] = []
+        for purchase in chosen.map({ [$0] }) ?? material.openPurchases where left > 0 {
+            let part = min(left, purchase.remainingMicros)
+            if part > 0 { plan.append((purchase, part)) }
+            left -= part
+        }
+        guard left == 0 else { throw ServiceError.notEnoughStock }
+        return plan
+    }
+
+    /// Does not save. The caller saves the run and its stock changes in one step.
+    func consume(
+        _ amountMicros: Int, from purchase: MaterialPurchase, for run: PrintRun, reason: UsageReason, date: Date
+    ) {
+        change(purchase, remainingTo: purchase.remainingMicros - amountMicros, reason: reason, notes: "", date: date)
+            .run = run
+    }
+
     // MARK: Private
 
+    @discardableResult
     private func change(
         _ purchase: MaterialPurchase, remainingTo target: Int, reason: UsageReason, notes: String, date: Date
-    ) {
+    ) -> MaterialUsage {
         let usage = MaterialUsage(
             amountMicros: purchase.remainingMicros - target,
             costMinor: StockMath.costMinor(
@@ -128,6 +156,7 @@ struct InventoryService {
         context.insert(usage)
         usage.purchase = purchase
         purchase.remainingMicros = target
+        return usage
     }
 
     private func insert(_ values: PurchaseDraft.Values, into material: Material, currencyCode: String) {

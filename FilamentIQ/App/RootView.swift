@@ -1,14 +1,12 @@
 import SwiftData
 import SwiftUI
 
-/// The tabs that exist today. Projects joins this list in the phase
-/// that builds it, so no tab ever leads to an unfinished screen.
 enum AppTab: Hashable {
-    case dashboard, calculator, inventory, more
+    case dashboard, calculator, inventory, projects, more
 }
 
 enum MoreDestination: Hashable {
-    case printers, settings
+    case quotes, customers, printers, money, settings
 }
 
 @MainActor
@@ -16,6 +14,7 @@ enum MoreDestination: Hashable {
 final class AppRouter {
     var selectedTab: AppTab = .dashboard
     var inventoryPath = NavigationPath()
+    var projectsPath = NavigationPath()
     var morePath = NavigationPath()
 
     func open(_ destination: MoreDestination) {
@@ -26,6 +25,18 @@ final class AppRouter {
     func open(_ material: Material) {
         inventoryPath = NavigationPath([material])
         selectedTab = .inventory
+    }
+
+    func open(_ project: Project) {
+        projectsPath = NavigationPath([project])
+        selectedTab = .projects
+    }
+
+    func open(_ quote: Quote) {
+        var path = NavigationPath([MoreDestination.quotes])
+        path.append(quote)
+        morePath = path
+        selectedTab = .more
     }
 
     func open(_ printer: Printer) {
@@ -50,16 +61,32 @@ struct RootView: View {
                 NavigationStack { CalculatorView() }
             }
             Tab("Inventory", systemImage: "shippingbox", value: AppTab.inventory) {
-                NavigationStack(path: $router.inventoryPath) { InventoryView() }
+                NavigationStack(path: $router.inventoryPath) { InventoryView().recordDestinations() }
+            }
+            Tab("Projects", systemImage: "square.stack.3d.up", value: AppTab.projects) {
+                NavigationStack(path: $router.projectsPath) { ProjectsView().recordDestinations() }
             }
             Tab("More", systemImage: "ellipsis", value: AppTab.more) {
-                NavigationStack(path: $router.morePath) { MoreView() }
+                NavigationStack(path: $router.morePath) { MoreView().recordDestinations() }
             }
         }
         .tint(accent.foreground)
         .environment(\.accent, accent)
         .environment(\.business, BusinessContext(allSettings.first))
         .environment(router)
+    }
+}
+
+extension View {
+    /// Lets every tab open every kind of record, so links work the same everywhere.
+    func recordDestinations() -> some View {
+        navigationDestination(for: Material.self) { MaterialDetailView(material: $0) }
+            .navigationDestination(for: Printer.self) { PrinterDetailView(printer: $0) }
+            .navigationDestination(for: Customer.self) { CustomerDetailView(customer: $0) }
+            .navigationDestination(for: Project.self) { ProjectDetailView(project: $0) }
+            .navigationDestination(for: PrintJob.self) { JobDetailView(job: $0) }
+            .navigationDestination(for: Quote.self) { QuoteDetailView(quote: $0) }
+            .navigationDestination(for: Expense.self) { ExpenseDetailView(expense: $0) }
     }
 }
 
@@ -70,6 +97,12 @@ struct MoreView: View {
         ScreenBackground {
             ScrollView {
                 VStack(spacing: Spacing.m) {
+                    row("Quotes", "Prices for customers, as PDFs", "doc.text", .quotes)
+                        .accessibilityIdentifier("more.quotes")
+                    row("Customers", "Contact details and history", "person.2", .customers)
+                        .accessibilityIdentifier("more.customers")
+                    row("Payments and expenses", "Money in and money out", "banknote", .money)
+                        .accessibilityIdentifier("more.money")
                     row("Printers", "Hours, running cost and maintenance", "printer", .printers)
                         .accessibilityIdentifier("more.printers")
                     row("Settings", "Business details, currency and default rates", "gearshape", .settings)
@@ -81,11 +114,13 @@ struct MoreView: View {
         .navigationTitle("More")
         .navigationDestination(for: MoreDestination.self) { destination in
             switch destination {
+            case .quotes: QuotesView()
+            case .customers: CustomersView()
+            case .money: MoneyView()
             case .printers: PrintersView()
             case .settings: SettingsView()
             }
         }
-        .navigationDestination(for: Printer.self) { PrinterDetailView(printer: $0) }
     }
 
     private func row(_ title: String, _ detail: String, _ symbol: String, _ destination: MoreDestination) -> some View {

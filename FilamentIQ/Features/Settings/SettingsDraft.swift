@@ -106,7 +106,7 @@ struct SettingsDraft: Equatable {
         return check.messages.isEmpty ? .success(values) : .failure(FieldErrors(messages: check.messages))
     }
 
-    private static func looksLikeEmail(_ text: String) -> Bool {
+    static func looksLikeEmail(_ text: String) -> Bool {
         let parts = text.split(separator: "@", omittingEmptySubsequences: false)
         guard parts.count == 2, !parts[0].isEmpty, !text.contains(" ") else { return false }
         let domain = parts[1].split(separator: ".", omittingEmptySubsequences: false)

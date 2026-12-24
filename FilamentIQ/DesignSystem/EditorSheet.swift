@@ -75,6 +75,21 @@ extension View {
         }
     }
 
+    /// Asks before something that cannot be undone. `item` holds what is about to be removed.
+    func confirmRemoval<Item>(
+        _ title: String, of item: Binding<Item?>, button: String = "Delete",
+        message: String = "This cannot be undone.", action: @escaping (Item) -> Void
+    ) -> some View {
+        confirmationDialog(
+            title, isPresented: Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } }),
+            titleVisibility: .visible, presenting: item.wrappedValue
+        ) { value in
+            Button(button, role: .destructive) { action(value) }
+        } message: { _ in
+            Text(message)
+        }
+    }
+
     func failureAlert(_ title: String, message: Binding<String?>) -> some View {
         alert(title, isPresented: Binding(
             get: { message.wrappedValue != nil }, set: { if !$0 { message.wrappedValue = nil } }

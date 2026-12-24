@@ -10,7 +10,7 @@ struct CalculationStore {
     @discardableResult
     func save(
         name: String, technology: PrintTechnology, quantity: Int, saved: SavedCalculation, result: SavedResult,
-        currencyCode: String, to existing: Calculation?
+        customer: Customer? = nil, currencyCode: String, to existing: Calculation?
     ) throws -> Calculation {
         let input = try JSONEncoder().encode(saved)
         let output = try JSONEncoder().encode(result)
@@ -23,6 +23,7 @@ struct CalculationStore {
         record.payloadVersion = SavedCalculation.currentVersion
         record.inputPayload = input
         record.resultPayload = output
+        record.customer = customer
         record.updatedAt = .now
         context.log(existing == nil ? .recordAdded : .recordUpdated,
                     "\(name) \(existing == nil ? "calculated" : "recalculated")", record.id)
