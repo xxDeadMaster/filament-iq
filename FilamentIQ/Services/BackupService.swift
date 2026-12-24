@@ -53,12 +53,9 @@ struct BackupService {
     /// Fills an empty database. Nothing is saved if any part of the backup is wrong.
     static func fill(_ context: ModelContext, from file: BackupFile) throws {
         let links = BackupLinks()
-        var finish: [() throws -> Void] = []
-
         func create<Record: BackupRecord>(_ type: Record.Type) throws {
             let name = String(describing: type)
             guard let rows = file.tables[name] else { throw BackupError.damaged("\(name) is missing") }
-            let fields = Record.backupFields
             for row in rows {
                 guard let stored = row["id"], let id = UUID(backupValue: stored) else {
                     throw BackupError.damaged("\(name) has no id")
@@ -67,18 +64,25 @@ struct BackupService {
                 record.id = id
                 context.insert(record)
                 try links.add(record, id: id)
-                // Links are set after every record exists.
-                finish.append {
-                    for field in fields {
-                        guard let value = row[field.name] else { throw BackupError.damaged("\(name).\(field.name) is missing") }
-                        try field.write(record, value, links)
-                    }
+            }
+        }
+        /// Runs after every record exists, so that links always have something to point to.
+        func setValues<Record: BackupRecord>(_ type: Record.Type) throws {
+            let name = String(describing: type)
+            let fields = Record.backupFields
+            for row in file.tables[name] ?? [] {
+                guard let stored = row["id"], let id = UUID(backupValue: stored), let record = links.record(id, as: type) else {
+                    throw BackupError.damaged("\(name) has no id")
+                }
+                for field in fields {
+                    guard let value = row[field.name] else { throw BackupError.damaged("\(name).\(field.name) is missing") }
+                    try field.write(record, value, links)
                 }
             }
         }
         do {
             for type in types { try create(type) }
-            for step in finish { try step() }
+            for type in types { try setValues(type) }
         } catch {
             context.rollback()
             throw error

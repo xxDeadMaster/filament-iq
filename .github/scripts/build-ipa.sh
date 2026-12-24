@@ -29,6 +29,10 @@ cp -R "$app" build/Payload/
 (cd build && zip -qry "FilamentIQ-$version.ipa" Payload)
 unzip -tq "build/FilamentIQ-$version.ipa"
 
-echo "version=$version" >> "$GITHUB_OUTPUT"
+mkdir -p results/ipa
+cp "build/FilamentIQ-$version.ipa" results/ipa/
+echo "$version" > results/ipa/VERSION.txt
+plist CFBundleVersion > results/ipa/BUILD.txt
+(cd results/ipa && shasum -a 256 "FilamentIQ-$version.ipa" > SHA256.txt)
 echo "Built FilamentIQ-$version.ipa build $(plist CFBundleVersion), needs iOS $(plist MinimumOSVersion)"
-ls -lh build/*.ipa
+ls -lh results/ipa/*.ipa
