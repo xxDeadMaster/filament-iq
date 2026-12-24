@@ -66,7 +66,7 @@ struct InventoryView: View {
                     ForEach(MaterialFilter.Show.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
             } label: {
-                Label("Show: \(filter.show.rawValue)", systemImage: "line.3.horizontal.decrease")
+                MenuLabel(text: "Show: \(filter.show.rawValue)", symbol: "line.3.horizontal.decrease")
             }
             Spacer()
             Menu {
@@ -74,11 +74,9 @@ struct InventoryView: View {
                     ForEach(MaterialFilter.Sort.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
             } label: {
-                Label(filter.sort.rawValue, systemImage: "arrow.up.arrow.down")
+                MenuLabel(text: filter.sort.rawValue, symbol: "arrow.up.arrow.down")
             }
         }
-        .font(.subheadline.weight(.semibold))
-        .frame(minHeight: 44)
     }
 }
 

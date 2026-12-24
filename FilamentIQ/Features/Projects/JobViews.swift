@@ -116,7 +116,7 @@ struct JobDetailView: View {
                         Text(DisplayFormat.money(minor: run.actualCostMinor, currencyCode: run.currencyCode))
                             .font(.subheadline.monospacedDigit()).foregroundStyle(Palette.textPrimary)
                         Button("Remove this print", systemImage: "arrow.uturn.backward") { runToUndo = run }
-                            .labelStyle(.iconOnly).frame(width: 44, height: 32)
+                            .buttonStyle(IconButtonStyle())
                     }
                     Divider().overlay(Palette.border)
                 }
@@ -155,7 +155,7 @@ private struct MaterialAmountFields: View {
                     .accessibilityIdentifier("\(identifier).material\(index)")
                     Spacer()
                     Button("Remove material", systemImage: "minus.circle", role: .destructive) { rows.removeAll { $0.id == row.id } }
-                        .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                        .buttonStyle(IconButtonStyle())
                 }
                 if let error = materialError(row.id) {
                     Label(error, systemImage: "exclamationmark.circle.fill").font(.footnote).foregroundStyle(Palette.critical)

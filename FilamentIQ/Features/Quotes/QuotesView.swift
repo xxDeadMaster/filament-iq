@@ -28,9 +28,8 @@ struct QuotesView: View {
                                 ForEach(QuoteDisplayStatus.allCases, id: \.self) { Text($0.rawValue).tag(Optional($0)) }
                             }
                         } label: {
-                            Label("Show: \(status?.rawValue ?? "All")", systemImage: "line.3.horizontal.decrease")
+                            MenuLabel(text: "Show: \(status?.rawValue ?? "All")", symbol: "line.3.horizontal.decrease")
                         }
-                        .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
                         if shown.isEmpty { Text("Nothing in this list.").foregroundStyle(Palette.textSecondary) }
                     }
                     ForEach(shown) { quote in
@@ -271,7 +270,7 @@ struct QuoteDetailView: View {
                     Spacer()
                     Text(money(payment.amountBeforeTaxMinor + payment.taxMinor)).foregroundStyle(Palette.textPrimary)
                     Button("Remove payment", systemImage: "trash", role: .destructive) { paymentToDelete = payment }
-                        .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                        .buttonStyle(IconButtonStyle())
                 }
                 .font(.subheadline.monospacedDigit())
             }

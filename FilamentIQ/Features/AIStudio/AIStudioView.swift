@@ -87,10 +87,10 @@ struct AIStudioView: View {
                 .accessibilityIdentifier("ai.question")
             if conversation.isAnswering {
                 Button("Stop", systemImage: "stop.circle.fill") { conversation.stop() }
-                    .labelStyle(.iconOnly).font(.title).frame(width: 44, height: 48)
+                    .buttonStyle(IconButtonStyle()).font(.title)
             } else {
                 Button("Ask", systemImage: "arrow.up.circle.fill") { ask(question) }
-                    .labelStyle(.iconOnly).font(.title).frame(width: 44, height: 48)
+                    .buttonStyle(IconButtonStyle()).font(.title)
                     .disabled(question.trimmed.isEmpty)
                     .accessibilityIdentifier("ai.ask")
             }

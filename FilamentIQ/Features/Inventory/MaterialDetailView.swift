@@ -256,8 +256,7 @@ struct MaterialDetailView: View {
                         .monospacedDigit()
                         if usage.run == nil {
                             Button("Remove entry", systemImage: "arrow.uturn.backward") { usageToUndo = usage }
-                                .labelStyle(.iconOnly)
-                                .frame(width: 44, height: 44)
+                                .buttonStyle(IconButtonStyle())
                         }
                     }
                     .font(.subheadline)

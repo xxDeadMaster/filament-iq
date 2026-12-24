@@ -55,12 +55,13 @@ struct TileGrid<Content: View>: View {
 struct IconTile: View {
     let symbol: String
     let color: Color
+    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 36
 
     var body: some View {
         Image(systemName: symbol)
             .font(.body.weight(.semibold))
             .foregroundStyle(color)
-            .frame(width: 36, height: 36)
+            .frame(width: size, height: size)
             .background(color.opacity(0.16), in: .rect(cornerRadius: 10))
             .accessibilityHidden(true)
     }
@@ -91,6 +92,7 @@ struct RowLabel<Leading: View>: View {
             Image(systemName: "chevron.right")
                 .font(.footnote.weight(.semibold)).foregroundStyle(Palette.textSecondary).accessibilityHidden(true)
         }
+        .padding(.vertical, Spacing.xs)
         .frame(minHeight: 44)
         .contentShape(.rect)
     }
@@ -130,6 +132,32 @@ struct ShareRow: View {
         .frame(minHeight: 44)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A symbol that is easy to hit: the whole 44 point square reacts, not only the drawing.
+struct IconButtonStyle: ButtonStyle {
+    @Environment(\.accent) private var accent
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(.iconOnly)
+            .foregroundStyle(!isEnabled ? Palette.border : configuration.role == .destructive ? Palette.critical : accent.foreground)
+            .frame(minWidth: 44, minHeight: 44)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .contentShape(.rect)
+    }
+}
+
+/// The visible part of a filter or sorting menu.
+struct MenuLabel: View {
+    let text: String
+    let symbol: String
+
+    var body: some View {
+        Label(text, systemImage: symbol)
+            .font(.subheadline.weight(.semibold)).frame(minHeight: 44).contentShape(.rect)
     }
 }
 

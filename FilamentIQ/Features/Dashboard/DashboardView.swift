@@ -197,13 +197,13 @@ private struct DashboardContent: View {
         } else {
             HStack {
                 Button("Earlier", systemImage: "chevron.left") { anchor = period.step(anchor, by: -1) }
-                    .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                    .buttonStyle(IconButtonStyle())
                 Spacer()
                 Text(periodTitle).font(.headline).foregroundStyle(Palette.textPrimary).multilineTextAlignment(.center)
                     .accessibilityIdentifier("analytics.period")
                 Spacer()
                 Button("Later", systemImage: "chevron.right") { anchor = period.step(anchor, by: 1) }
-                    .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                    .buttonStyle(IconButtonStyle())
                     .disabled(interval.end > .now)
             }
         }

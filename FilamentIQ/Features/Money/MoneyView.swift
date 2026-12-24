@@ -105,7 +105,7 @@ struct MoneyView: View {
                     Text(DisplayFormat.money(minor: payment.amountBeforeTaxMinor + payment.taxMinor, currencyCode: payment.currencyCode))
                         .font(.headline.monospacedDigit()).foregroundStyle(Palette.textPrimary)
                     Button("Remove payment", systemImage: "trash", role: .destructive) { paymentToDelete = payment }
-                        .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                        .buttonStyle(IconButtonStyle())
                 }
             }
         }

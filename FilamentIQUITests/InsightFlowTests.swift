@@ -35,9 +35,14 @@ final class InsightFlowTests: AppFlowTestCase {
         let chart = app.descendants(matching: .any)["dashboard.chart"].firstMatch
         XCTAssertTrue(chart.exists)
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.6)).press(forDuration: 1)
+        XCTAssertTrue(app.buttons["dashboard.showTotal"].waitForExistence(timeout: 5), "Touching a bar must show its numbers")
         capture("29-dashboard-year")
+        app.buttons["dashboard.showTotal"].tap()
+        XCTAssertFalse(app.buttons["dashboard.showTotal"].exists)
         for (index, name) in ["Customers", "Materials", "Printers", "Projects"].enumerated() {
-            tapButton(name)
+            let segment = app.segmentedControls.buttons[name].firstMatch
+            scroll(to: segment)
+            segment.tap()
             if index == 0 { capture("30-dashboard-breakdown") }
         }
         let project = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Drone mounts' AND label CONTAINS '$'")).firstMatch

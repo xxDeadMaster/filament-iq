@@ -73,6 +73,23 @@ struct PerformanceCard: View {
     }
 
     private func headline(_ selected: Int?) -> some View {
+        HStack(alignment: .top) {
+            headlineText(selected)
+            Spacer(minLength: Spacing.s)
+            if selected != nil {
+                Button("Show total") { touched = nil }
+                    .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+                    .accessibilityIdentifier("dashboard.showTotal")
+            }
+        }
+    }
+
+    /// Lifting the finger keeps the bar selected, so its numbers can be read in peace.
+    private var selection: Binding<Date?> {
+        Binding(get: { touched }, set: { if let date = $0 { touched = date } })
+    }
+
+    private func headlineText(_ selected: Int?) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(selected.map { "\(measure.rawValue), \(name(of: report.points[$0]))" } ?? measure.rawValue)
                 .font(.subheadline).foregroundStyle(Palette.textSecondary)
@@ -95,7 +112,7 @@ struct PerformanceCard: View {
     @ViewBuilder
     private var changeLine: some View {
         let now = measure.minor(report), then = measure.minor(before)
-        let span = before.isPartial ? "by this point in \(beforeName)" : "in \(beforeName)"
+        let span = before.isPartial ? "at this point in \(beforeName)" : "in \(beforeName)"
         if now == then {
             Text("Same as \(span)").font(.subheadline).foregroundStyle(Palette.textSecondary)
         } else {
@@ -129,7 +146,7 @@ struct PerformanceCard: View {
             .cornerRadius(3)
             RuleMark(y: .value("Zero", 0)).foregroundStyle(Palette.border).lineStyle(StrokeStyle(lineWidth: 1))
         }
-        .chartXSelection(value: $touched)
+        .chartXSelection(value: selection)
         .chartXScale(domain: report.interval.start...report.interval.end)
         .chartXAxis {
             AxisMarks(values: axisDates) { _ in
@@ -144,6 +161,8 @@ struct PerformanceCard: View {
             }
         }
         .frame(height: 190)
+        // Larger axis text would overlap. The numbers above and below the chart do grow.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityIdentifier("dashboard.chart")
     }
 
