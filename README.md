@@ -6,4 +6,4 @@ Native iPhone app for running a 3D printing business. SwiftUI, SwiftData, iOS 18
 - `FilamentIQ`: the app. Screens call services; only services save data.
 - `FilamentIQTests`, `FilamentIQUITests`: database, settings and full-flow tests.
 
-Every push to a branch is built and tested by GitHub Actions, on several machines at once. A merge to `main` publishes an IPA only when exactly those files already passed. The latest results and screenshots are on the `ci-results` branch.
+Every push builds an IPA on one Mac and puts it on the `builds` branch within minutes. A commit message with `[test]` also runs the full tests on iOS 26 and iOS 18, with results and screenshots on the `ci-results` branch. A merge to `main` publishes that IPA only when exactly the same code passed every test.

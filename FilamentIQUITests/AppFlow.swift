@@ -9,6 +9,13 @@ class AppFlowTestCase: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// Keeps a picture and the screen's contents when something goes wrong.
+    override func tearDown() async throws {
+        guard let run = testRun, run.totalFailureCount > 0 else { return }
+        capture("99-failure-\(name.filter(\.isLetter))")
+        print("SCREEN AT FAILURE, state \(app.state.rawValue)\n\(app.debugDescription)")
+    }
+
     func launch(reset: Bool) {
         app.launchArguments = reset ? ["-uiTesting", "-resetTestStore"] : ["-uiTesting"]
         app.launch()

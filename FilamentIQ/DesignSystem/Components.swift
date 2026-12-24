@@ -143,7 +143,7 @@ struct IconButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .labelStyle(.iconOnly)
-            .foregroundStyle(!isEnabled ? Palette.border : configuration.role == .destructive ? Palette.critical : accent.foreground)
+            .foregroundStyle(!isEnabled ? Palette.textSecondary.opacity(0.5) : configuration.role == .destructive ? Palette.critical : accent.foreground)
             .frame(minWidth: 44, minHeight: 44)
             .opacity(configuration.isPressed ? 0.6 : 1)
             .contentShape(.rect)
