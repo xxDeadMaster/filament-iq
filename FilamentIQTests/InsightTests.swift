@@ -309,6 +309,7 @@ import UIKit
         }
         let owed = facts("Who still owes me money?")
         #expect(owed.contains("Sample Customer C owes"), "\(owed)")
+        #expect(!owed.contains("This year: revenue"), "The answer must not be buried")
         #expect(!owed.contains("Material Sample"), "Unrelated records only distract the assistant")
         #expect(facts("How much PETG is left?").contains("Material Sample PETG, Orange"))
         #expect(facts("Did the drone mounts make money?").contains("Project Drone mounts: completed"))

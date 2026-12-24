@@ -29,7 +29,7 @@ struct RecordLookup {
             case .printers: ["Which printer fails the most?", "Which maintenance is coming up?"]
             case .projects: ["Which projects made the most profit?", "What work is still open?"]
             case .customers: ["Which customers paid the most this year?", "Who still owes me money?"]
-            case .quotes: ["Which quotes are waiting for an answer?", "Who still owes me money?"]
+            case .quotes: ["Which quotes are waiting for an answer?", "Which customers paid the most this year?", "Who still owes me money?"]
             case .failures: ["Which printer fails the most?", "How much are failed prints costing me?"]
             case .expenses: ["What did I spend this month?", "How much did I spend on material this year?"]
             }
@@ -65,17 +65,25 @@ struct RecordLookup {
 
         let chosen = periods.isEmpty ? Self.usualPeriods(now: now, calendar: calendar) : periods
         let reports = chosen.map { ($0.name, AnalyticsReport(records, interval: $0.interval, currencyCode: business.currencyCode, now: now, calendar: calendar)) }
-        // Without a clear topic, a general overview is the best start.
-        let wanted: Set<Topic> = found.isEmpty && named.isEmpty ? [.money] : found
+        // Words like "money" are in many questions, so a more exact topic decides when there is one.
+        var wanted: Set<Topic> = found.isEmpty && named.isEmpty ? [.money] : found
+        if wanted.count > 1 { wanted.remove(.money) }
+        // "Who owes me" is about unpaid quotes, not about customers in general.
+        if text.contains("owe") { wanted = [.quotes] }
         // A question about something with a name is already covered above.
         let isAboutNames = !named.isEmpty && found.isSubset(of: [.projects, .customers, .materials, .printers])
-        if !isAboutNames {
+        let needsTotals = !periods.isEmpty || !wanted.isSubset(of: [.quotes, .materials]) || " \(text)".contains(" us")
+        func writeTotals() {
+            guard needsTotals && !isAboutNames else { return }
             for (name, report) in reports { writer.writeSummary(name, report, wanted) }
         }
+        // What was asked comes first, and the wider picture after it.
+        if wanted == [.money] { writeTotals() }
         if wanted.contains(.quotes) || wanted.contains(.customers) || wanted == [.money] { writer.writeQuotes() }
-        if wanted.contains(.materials) { writer.writeMaterials() }
+        if wanted.contains(.materials) && !isAboutNames { writer.writeMaterials() }
         if wanted.contains(.printers) || wanted.contains(.failures) { writer.writePrinters() }
-        if wanted.contains(.projects) || wanted == [.money] { writer.writeOpenWork() }
+        if wanted.contains(.projects) && !isAboutNames || wanted == [.money] { writer.writeOpenWork() }
+        if wanted != [.money] { writeTotals() }
 
         var kept = ""
         var isCut = false
@@ -84,9 +92,7 @@ struct RecordLookup {
             kept += (kept.isEmpty ? "" : "\n") + line
         }
         facts = isCut ? kept + "\nThere are more records than fit here." : kept
-        // Words like "money" are in many questions, so the more exact topics suggest what to ask next.
-        let exact = wanted.subtracting([.money])
-        followUps = Topic.allCases.filter((exact.isEmpty ? wanted : exact).contains).flatMap(\.followUps)
+        followUps = Topic.allCases.filter(wanted.contains).flatMap(\.followUps)
             .filter { Self.simple($0) != Self.simple(question) }.uniqued().prefix(2).map { $0 }
     }
 

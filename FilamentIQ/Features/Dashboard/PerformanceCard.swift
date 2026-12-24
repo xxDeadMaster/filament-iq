@@ -55,11 +55,11 @@ struct PerformanceCard: View {
         let selected = touched.flatMap { date in report.points.lastIndex { $0.start <= date } }
         VStack(alignment: .leading, spacing: Spacing.m) {
             headline(selected)
-            if report.hasActivity || before.points.contains(where: { $0.revenueMinor != 0 || $0.costMinor != 0 }) {
+            if (report.points + before.points).contains(where: { $0.revenueMinor != 0 || $0.costMinor != 0 }) {
                 chart(selected)
                 legend
             } else {
-                Text("Nothing recorded in this period. Prints, payments and expenses appear here as soon as you record them.")
+                Text("Nothing to show for this period yet. Prints, payments and expenses appear here as soon as you record them.")
                     .font(.subheadline).foregroundStyle(Palette.textSecondary).padding(.vertical, Spacing.m)
             }
             selectors
