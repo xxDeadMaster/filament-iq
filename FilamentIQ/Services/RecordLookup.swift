@@ -84,7 +84,9 @@ struct RecordLookup {
             kept += (kept.isEmpty ? "" : "\n") + line
         }
         facts = isCut ? kept + "\nThere are more records than fit here." : kept
-        followUps = Topic.allCases.filter(wanted.contains).flatMap(\.followUps)
+        // Words like "money" are in many questions, so the more exact topics suggest what to ask next.
+        let exact = wanted.subtracting([.money])
+        followUps = Topic.allCases.filter((exact.isEmpty ? wanted : exact).contains).flatMap(\.followUps)
             .filter { Self.simple($0) != Self.simple(question) }.uniqued().prefix(2).map { $0 }
     }
 
