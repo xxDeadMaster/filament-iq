@@ -152,11 +152,10 @@ struct QuoteService {
         let printers = try context.fetch(FetchDescriptor<Printer>())
         for line in quote.sortedLines {
             let source = line.calculation?.jobSource
-            let part = ProjectPart(
-                // A line sold as one lot still needs all of its pieces printed.
-                name: line.title, quantity: source.map { max($0.quantity, line.quantity) } ?? line.quantity,
-                sortOrder: line.sortOrder
-            )
+            // A line sold as one lot still needs every piece in the lot printed.
+            let isLot = line.calculation?.savedResult?.price.unitPriceIsExact == false
+            let pieces = isLot ? line.quantity * (source?.quantity ?? 1) : line.quantity
+            let part = ProjectPart(name: line.title, quantity: pieces, sortOrder: line.sortOrder)
             context.insert(part)
             part.project = project
             guard let source else { continue }

@@ -174,7 +174,7 @@ struct RunDraft: Equatable {
         pieces = String(max(job.plannedQuantity - job.goodPieces, 1))
         hours = FormText.micros(job.estimatedHoursMicros, locale: locale)
         printerID = job.printer?.id
-        isReprint = !job.runs.isEmpty
+        isReprint = job.runs.contains { $0.outcome != .succeeded }
         uses = job.sortedMaterials.map {
             MaterialAmountRow(materialID: $0.material?.id, amount: FormText.micros($0.plannedMicros, locale: locale))
         }

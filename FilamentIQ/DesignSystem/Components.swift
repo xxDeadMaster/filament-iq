@@ -69,13 +69,14 @@ struct MetricTile: View {
 /// Status always pairs a color with an icon and a word.
 struct StatusBadge: View {
     enum Tone {
-        case good, warning, critical
+        case good, warning, critical, neutral
 
         var color: Color {
             switch self {
             case .good: Palette.good
             case .warning: Palette.warning
             case .critical: Palette.critical
+            case .neutral: Palette.textSecondary
             }
         }
 
@@ -84,6 +85,7 @@ struct StatusBadge: View {
             case .good: "checkmark.circle.fill"
             case .warning: "exclamationmark.triangle.fill"
             case .critical: "xmark.octagon.fill"
+            case .neutral: "circle.dotted"
             }
         }
     }

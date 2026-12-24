@@ -5,7 +5,7 @@ import SwiftUI
 
 struct DashboardView: View {
     private enum Sheet: Identifiable {
-        case fdm, resin, material, printer
+        case fdm, resin, quote, project, material, printer
         var id: Self { self }
     }
 
@@ -16,6 +16,10 @@ struct DashboardView: View {
     @Query private var materials: [Material]
     @Query private var printers: [Printer]
     @Query private var expenses: [Expense]
+    @Query private var projects: [Project]
+    @Query private var quotes: [Quote]
+    @Query private var runs: [PrintRun]
+    @Query private var revenue: [RevenueRecord]
     @Query(DashboardView.recentActivity) private var activity: [ActivityEvent]
     @State private var sheet: Sheet?
 
@@ -27,7 +31,8 @@ struct DashboardView: View {
 
     var body: some View {
         let summary = DashboardSummary(
-            materials: materials, printers: printers, expenses: expenses, currencyCode: business.currencyCode
+            materials: materials, printers: printers, expenses: expenses,
+            projects: projects, quotes: quotes, runs: runs, revenue: revenue, currencyCode: business.currencyCode
         )
         ScreenBackground {
             ScrollView {
@@ -49,6 +54,8 @@ struct DashboardView: View {
                         }
                     }
                     attentionCard(summary)
+                    monthCard(summary)
+                    workCard(summary)
                     totalsCard(summary)
                     if !summary.valueByType.isEmpty { valueChart(summary) }
                     quickActions
@@ -62,6 +69,8 @@ struct DashboardView: View {
             switch sheet {
             case .fdm: CalculatorEditor(technology: .fdm)
             case .resin: CalculatorEditor(technology: .resin)
+            case .quote: QuoteEditor(quote: nil)
+            case .project: ProjectEditor(project: nil)
             case .material: MaterialEditor(material: nil)
             case .printer: PrinterEditor(printer: nil)
             }
@@ -70,9 +79,15 @@ struct DashboardView: View {
 
     @ViewBuilder
     private func attentionCard(_ summary: DashboardSummary) -> some View {
-        if !summary.lowStock.isEmpty || !summary.maintenanceDue.isEmpty {
+        let overdue = summary.activeProjects.filter { $0.isOverdue() }
+        if !overdue.isEmpty || !summary.lowStock.isEmpty || !summary.maintenanceDue.isEmpty {
             CardView {
                 SectionTitle(text: "Needs attention")
+                ForEach(overdue) { project in
+                    attentionRow(project.name, "Was due \(project.dueDate.map(DisplayFormat.date) ?? "")", tone: .critical) {
+                        router.open(project)
+                    }
+                }
                 ForEach(summary.lowStock.prefix(5)) { material in
                     attentionRow(
                         "\(material.displayName), \(material.colorName)",
@@ -116,22 +131,78 @@ struct DashboardView: View {
         .buttonStyle(.plain)
     }
 
+    private func monthCard(_ summary: DashboardSummary) -> some View {
+        CardView {
+            SectionTitle(text: "This month")
+            Grid(horizontalSpacing: Spacing.l, verticalSpacing: Spacing.l) {
+                GridRow {
+                    MetricTile(label: "Revenue", value: money(summary.revenueThisMonthMinor), unit: "payments, before tax")
+                    MetricTile(label: "Estimated profit", value: money(summary.profitThisMonthMinor), unit: "after job costs")
+                }
+                GridRow {
+                    MetricTile(label: "Money spent", value: money(summary.spentThisMonthMinor), unit: "stock, upkeep, expenses")
+                    MetricTile(label: "Production cost", value: money(summary.productionThisMonthMinor), unit: "prints finished")
+                }
+            }
+            Text("Profit is revenue minus production cost and other expenses. New stock lowers profit when it is printed, not when you buy it.")
+                .font(.footnote).foregroundStyle(Palette.textSecondary)
+        }
+    }
+
+    private func workCard(_ summary: DashboardSummary) -> some View {
+        CardView {
+            SectionTitle(text: "Work")
+            HStack(alignment: .top, spacing: Spacing.l) {
+                MetricTile(label: "Active projects", value: summary.activeProjects.count.formatted())
+                MetricTile(label: "Open print jobs", value: summary.activeJobCount.formatted())
+            }
+            ForEach(summary.activeProjects.prefix(3)) { project in
+                Button { router.open(project) } label: {
+                    HStack {
+                        Text(project.name).foregroundStyle(Palette.textPrimary)
+                        Spacer()
+                        Text(project.dueDate.map { "Due \(DisplayFormat.date($0))" } ?? project.status.label)
+                            .foregroundStyle(Palette.textSecondary)
+                    }
+                    .font(.subheadline).frame(minHeight: 44).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+            if !summary.openQuotes.isEmpty {
+                Divider().overlay(Palette.border)
+                MetricTile(
+                    label: "Quotes waiting for an answer", value: summary.openQuotes.count.formatted(),
+                    unit: "worth \(money(summary.openQuotesMinor)) if accepted (projected)"
+                )
+                ForEach(summary.openQuotes.prefix(3)) { quote in
+                    Button { router.open(quote) } label: {
+                        HStack {
+                            Text([quote.number, quote.customer?.name ?? quote.title].filter { !$0.isEmpty }.joined(separator: " · "))
+                                .foregroundStyle(Palette.textPrimary)
+                            Spacer()
+                            Text(DisplayFormat.money(minor: quote.totals.totalMinor, currencyCode: quote.currencyCode))
+                                .monospacedDigit().foregroundStyle(Palette.textSecondary)
+                        }
+                        .font(.subheadline).frame(minHeight: 44).contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
     private func totalsCard(_ summary: DashboardSummary) -> some View {
         CardView {
-            SectionTitle(text: "At a glance")
+            SectionTitle(text: "Stock and printers")
             Grid(horizontalSpacing: Spacing.l, verticalSpacing: Spacing.l) {
                 GridRow {
                     MetricTile(label: "Inventory value", value: money(summary.inventoryValueMinor))
                         .accessibilityIdentifier("dashboard.inventoryValue")
-                    MetricTile(label: "Spent this month", value: money(summary.spentThisMonthMinor))
+                    MetricTile(label: "Printers", value: summary.printerCount.formatted())
                 }
                 GridRow {
                     MetricTile(label: "Filament", value: DisplayFormat.quantity(micros: summary.filamentMicros, .fdm, business.measurement))
                     MetricTile(label: "Resin", value: DisplayFormat.quantity(micros: summary.resinMicros, .resin, business.measurement))
-                }
-                GridRow {
-                    MetricTile(label: "Printers", value: summary.printerCount.formatted())
-                    Color.clear.frame(height: 1).accessibilityHidden(true)
                 }
             }
             if summary.leavesOutOtherCurrencies {
@@ -177,6 +248,10 @@ struct DashboardView: View {
             Button("Price an FDM job") { sheet = .fdm }
                 .buttonStyle(SecondaryButtonStyle())
             Button("Price a resin job") { sheet = .resin }
+                .buttonStyle(SecondaryButtonStyle())
+            Button("New quote") { sheet = .quote }
+                .buttonStyle(SecondaryButtonStyle())
+            Button("Add project") { sheet = .project }
                 .buttonStyle(SecondaryButtonStyle())
             Button("Add material") { sheet = .material }
                 .buttonStyle(SecondaryButtonStyle())

@@ -3,12 +3,13 @@ import SwiftUI
 
 struct CalculatorView: View {
     private enum Sheet: Identifiable {
-        case new(PrintTechnology), open(Calculation, CalculatorDraft)
+        case new(PrintTechnology), open(Calculation, CalculatorDraft), quote(Calculation)
 
         var id: String {
             switch self {
             case .new(let technology): technology.rawValue
             case .open(let calculation, _): calculation.id.uuidString
+            case .quote(let calculation): "quote\(calculation.id)"
             }
         }
     }
@@ -45,6 +46,7 @@ struct CalculatorView: View {
             switch sheet {
             case .new(let technology): CalculatorEditor(technology: technology)
             case .open(let calculation, let draft): CalculatorEditor(calculation: calculation, draft: draft)
+            case .quote(let calculation): QuoteEditor(quote: nil, startingFrom: calculation)
             }
         }
         .confirmationDialog(
@@ -107,6 +109,7 @@ struct CalculatorView: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("calculator.saved")
                 Menu {
+                    Button("Create quote", systemImage: "doc.text") { sheet = .quote(calculation) }
                     Button("Duplicate", systemImage: "plus.square.on.square") {
                         attempt { try CalculationStore(context: context).duplicate(calculation) }
                     }

@@ -121,6 +121,7 @@ struct PrinterDetailView: View {
             VStack(spacing: Spacing.l) {
                 overviewCard
                 maintenanceCard
+                runsCard
                 factsCard
             }
             .padding(Spacing.l)
@@ -221,6 +222,25 @@ struct PrinterDetailView: View {
             Button("Record maintenance") { isAddingMaintenance = true }
                 .buttonStyle(SecondaryButtonStyle())
                 .accessibilityIdentifier("printer.addMaintenance")
+        }
+    }
+
+    @ViewBuilder
+    private var runsCard: some View {
+        let runs = printer.runs.sorted { $0.finishedAt > $1.finishedAt }
+        if !runs.isEmpty {
+            CardView {
+                SectionTitle(text: "Recent prints")
+                ForEach(runs.prefix(10)) { run in
+                    DetailRow(
+                        label: run.job?.name ?? "Print",
+                        value: "\(run.outcome.label) · \(DisplayFormat.hours(micros: run.actualHoursMicros)) · \(DisplayFormat.date(run.finishedAt))"
+                    )
+                }
+                if runs.count > 10 {
+                    Text("Showing the latest 10 of \(runs.count) prints.").font(.footnote).foregroundStyle(Palette.textSecondary)
+                }
+            }
         }
     }
 
