@@ -47,10 +47,4 @@ enum AppDatabase {
             for: schema, migrationPlan: AppMigrationPlan.self, configurations: [configuration]
         )
     }
-
-    static func storeURL(folder: String = "Database") -> URL {
-        URL.applicationSupportDirectory
-            .appending(path: folder, directoryHint: .isDirectory)
-            .appending(path: "FilamentIQ.store")
-    }
 }
