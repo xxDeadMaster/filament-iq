@@ -217,6 +217,38 @@ import UIKit
     }
 }
 
+/// Asks the real on-device model when the test machine has it. The answers are kept with the
+/// results for a person to read, because the wording is different every time.
+@MainActor
+@Suite(.serialized) struct AssistantTests {
+    @Test(.enabled(if: AppleOnDeviceProvider().availability == .ready), .timeLimit(.minutes(5)))
+    func answersFromTheFacts() async throws {
+        let container = try AppDatabase.makeContainer(at: .inMemory)
+        try DemoData.fill(container.mainContext)
+        let context = container.mainContext
+        let records = ReportRecords(
+            materials: try context.fetch(FetchDescriptor()), printers: try context.fetch(FetchDescriptor()),
+            projects: try context.fetch(FetchDescriptor()), quotes: try context.fetch(FetchDescriptor()),
+            runs: try context.fetch(FetchDescriptor()), revenue: try context.fetch(FetchDescriptor()),
+            expenses: try context.fetch(FetchDescriptor())
+        )
+        let facts = AIService.facts(records, business: BusinessContext())
+        var log = "FACTS\n\(facts)\n"
+        var answered = 0
+        for question in AIService.suggestions + ["What is the phone number of Sample Customer A?", "How much profit will I make next year?"] {
+            do {
+                let answer = try await AppleOnDeviceProvider().answer(question, facts: facts, earlier: [])
+                log += "\nQ: \(question)\nA: \(answer)\n"
+                answered += answer.isEmpty ? 0 : 1
+            } catch {
+                log += "\nQ: \(question)\nERROR: \(error)\n"
+            }
+        }
+        Attachment.record(log, named: "assistant-answers.txt")
+        #expect(answered > 0, "The model is available but answered nothing")
+    }
+}
+
 @MainActor
 @Suite struct ReminderTests {
     private let calendar = Calendar.current

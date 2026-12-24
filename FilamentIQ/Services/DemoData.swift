@@ -145,6 +145,22 @@ enum DemoData {
             let saved = try quotes.save(values, customer: customers["Sample Customer B"], to: nil, currencyCode: "USD")
             try quotes.setStatus(.sent, saved)
         }
+        var priced = CalculatorDraft(technology: .fdm, business: business, locale: us)
+        priced.name = "Cable clips"
+        priced.quantity = "40"
+        priced.use(black, forRow: priced.materials[0].id, currencyCode: "USD", locale: us)
+        priced.materials[0].amount = "320"
+        priced.use(fdm, currencyCode: "USD", locale: us)
+        priced.numbers[.printingHours] = "14"
+        priced.numbers[.postProcessingHours] = "0.5"
+        let evaluation = priced.evaluate(currencyCode: "USD", locale: us)
+        if let input = evaluation.saved, let result = evaluation.result {
+            try CalculationStore(context: context).save(
+                name: priced.name, technology: .fdm, quantity: evaluation.quantity, saved: input, result: result,
+                customer: customers["Sample Customer A"], currencyCode: "USD", to: nil
+            )
+        }
+
         var expense = ExpenseDraft()
         expense.title = "Slicer subscription"
         expense.amount = "12"

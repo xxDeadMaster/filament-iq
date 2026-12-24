@@ -196,7 +196,7 @@ struct AnalyticsView: View {
                 ForEach(report.printerUse) { use in
                     VStack(alignment: .leading, spacing: Spacing.xs) {
                         Text(use.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.textPrimary)
-                        Text("\(DisplayFormat.hours(micros: use.hoursMicros)) · \(use.prints) prints, \(use.failed) failed")
+                        Text("\(DisplayFormat.hours(micros: use.hoursMicros)) · \(use.prints) \(use.prints == 1 ? "print" : "prints"), \(use.failed) failed")
                         Text("Print costs \(money(use.printCostMinor)) · maintenance \(money(use.maintenanceMinor))")
                     }
                     .font(.footnote.monospacedDigit()).foregroundStyle(Palette.textSecondary)
