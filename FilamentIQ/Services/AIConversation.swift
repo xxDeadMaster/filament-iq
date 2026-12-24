@@ -27,34 +27,34 @@ final class AIConversation {
             return
         }
         exchanges.append(exchange)
-        let index = exchanges.count - 1
         let id = exchange.id
         task = Task {
-            // The list can be cleared while an answer is still being written.
-            func change(_ edit: (inout AIExchange) -> Void) {
-                guard exchanges.indices.contains(index), exchanges[index].id == id else { return }
-                edit(&exchanges[index])
-            }
             do {
                 let answer = try await provider.answer(question, facts: lookup.facts, earlier: earlier) { part in
-                    if !Task.isCancelled { change { $0.answer = part } }
+                    if !Task.isCancelled { change(id) { $0.answer = part } }
                 }
                 let given = ([lookup.facts, question] + earlier.suffix(2).map(\.answer)).joined(separator: "\n")
-                change {
+                change(id) {
                     $0.answer = answer
                     $0.unknownNumbers = AIService.unknownNumbers(in: answer, given: given)
                     $0.state = .done
                 }
             } catch is CancellationError {
-                change { $0.state = .stopped }
+                change(id) { $0.state = .stopped }
             } catch {
-                change {
+                change(id) {
                     $0.problem = error.localizedDescription
                     $0.state = .failed
                 }
             }
             if !Task.isCancelled { task = nil }
         }
+    }
+
+    /// The list can be cleared while an answer is still being written.
+    private func change(_ id: UUID, _ edit: (inout AIExchange) -> Void) {
+        guard let index = exchanges.firstIndex(where: { $0.id == id }) else { return }
+        edit(&exchanges[index])
     }
 
     func stop() {
