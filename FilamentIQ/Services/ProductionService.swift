@@ -285,19 +285,25 @@ struct ProjectSummary {
             total + min(part.quantity, part.jobs.reduce(0) { $0 + $1.goodPieces })
         }
         var skipped = false
-        func sum<T>(_ items: [T], _ amount: (T) -> Int, _ currency: (T) -> String) -> Int {
-            items.reduce(0) { total, item in
-                if currency(item) == currencyCode { return total + amount(item) }
-                if amount(item) != 0 { skipped = true }
-                return total
-            }
+        func inCurrency(_ minor: Int, _ code: String) -> Int {
+            if code == currencyCode { return minor }
+            if minor != 0 { skipped = true }
+            return 0
         }
-        let runs = project.runs
-        estimatedCostMinor = sum(project.jobs.filter { $0.status != .cancelled }, \.estimatedCostMinor, \.currencyCode)
-        actualCostMinor = sum(runs, \.actualCostMinor, \.currencyCode)
-        failedCostMinor = sum(runs.filter { $0.outcome != .succeeded }, \.actualCostMinor, \.currencyCode)
-        otherExpensesMinor = sum(project.expenses.filter { !$0.isCoveredByJobCosts }, \.amountMinor, \.currencyCode)
-        receivedMinor = sum(project.revenue, \.amountBeforeTaxMinor, \.currencyCode)
+        var estimated = 0, actual = 0, failed = 0, other = 0, received = 0
+        for job in project.jobs where job.status != .cancelled { estimated += inCurrency(job.estimatedCostMinor, job.currencyCode) }
+        for run in project.runs {
+            let cost = inCurrency(run.actualCostMinor, run.currencyCode)
+            actual += cost
+            if run.outcome != .succeeded { failed += cost }
+        }
+        for expense in project.expenses where !expense.isCoveredByJobCosts { other += inCurrency(expense.amountMinor, expense.currencyCode) }
+        for payment in project.revenue { received += inCurrency(payment.amountBeforeTaxMinor, payment.currencyCode) }
+        estimatedCostMinor = estimated
+        actualCostMinor = actual
+        failedCostMinor = failed
+        otherExpensesMinor = other
+        receivedMinor = received
         if let quote = project.acceptedQuote, quote.currencyCode == currencyCode {
             quotedMinor = quote.totals.beforeTaxMinor
         } else {

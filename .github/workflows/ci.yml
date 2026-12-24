@@ -65,6 +65,10 @@ jobs:
           mkdir -p results
           sudo xcode-select -s "$(python3 .github/scripts/newest-xcode.py)/Contents/Developer"
           xcodebuild -version | tee results/xcode.txt
+          if [ "${{ matrix.shard }}" = units ]; then
+            # The published app uses this optimized build, which the compiler checks more strictly.
+            bash .github/scripts/build-ipa.sh
+          fi
           xcrun simctl list devices available --json > /tmp/devices.json
           DEVICE=$(python3 .github/scripts/pick-simulator.py < /tmp/devices.json 2> results/device.txt)
           cat results/device.txt
@@ -112,12 +116,13 @@ jobs:
           git rev-parse 'HEAD^{tree}' > results/TREE.txt
           sh .github/scripts/publish-results.sh "app ${{ needs.app.result }}"
 
-  ipa:
-    name: Sideload build
+  # Publishes the file that was built and tested on the branch. Nothing is built again.
+  release:
+    name: Publish release
     needs: core
     if: github.ref == 'refs/heads/main'
-    runs-on: macos-26
-    timeout-minutes: 25
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -128,17 +133,16 @@ jobs:
           git show FETCH_HEAD:STATUS.txt
           git show FETCH_HEAD:STATUS.txt | grep -qx "status: app success"
           test "$(git show FETCH_HEAD:TREE.txt)" = "$(git rev-parse 'HEAD^{tree}')"
-      - name: Build unsigned IPA
-        id: build
-        run: |
-          sudo xcode-select -s "$(python3 .github/scripts/newest-xcode.py)/Contents/Developer"
-          bash .github/scripts/build-ipa.sh
-      - name: Publish release
+          git archive FETCH_HEAD results-units/ipa | tar x
+          (cd results-units/ipa && sha256sum -c SHA256.txt)
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.build.outputs.version }}
         run: |
-          gh release create "v$VERSION-build.$GITHUB_RUN_NUMBER" "build/FilamentIQ-$VERSION.ipa" \
-            --target "$GITHUB_SHA" --prerelease \
-            --title "Filament IQ $VERSION (build $GITHUB_RUN_NUMBER)" \
-            --notes-file .github/release-notes.md
+          cd results-units/ipa
+          VERSION=$(cat VERSION.txt)
+          BUILD=$(cat BUILD.txt)
+          gh release create "v$VERSION-build.$BUILD" "FilamentIQ-$VERSION.ipa" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Filament IQ $VERSION (build $BUILD)" \
+            --notes-file ../../.github/release-notes.md
