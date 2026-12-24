@@ -227,6 +227,33 @@ extension Material {
         lowStockThresholdMicros > 0 && remainingMicros <= lowStockThresholdMicros
     }
 
+    /// Days until this runs out at the pace of the last two months, or nil without enough history.
+    func daysLeft(now: Date = .now, calendar: Calendar = .current) -> Int? {
+        let today = calendar.startOfDay(for: now)
+        // Corrections fix a count. They say nothing about how fast material is used.
+        let uses = purchases.flatMap(\.usages).filter { $0.reason != .stockCorrection && $0.date <= now }.map { usage in
+            let day = calendar.startOfDay(for: usage.date)
+            return StockForecast.Use(
+                daysAgo: calendar.dateComponents([.day], from: day, to: today).day ?? 0, micros: usage.amountMicros
+            )
+        }
+        return StockForecast.daysLeft(remainingMicros: remainingMicros, uses: uses)
+    }
+
+    /// What queued and running jobs still need.
+    var neededMicros: Int {
+        plannedUses.reduce(0) { total, use in
+            guard let job = use.job, job.status == .queued || job.status == .printing,
+                  job.part?.project?.isActive ?? false else { return total }
+            return total + StockForecast.stillNeeded(
+                plannedMicros: use.plannedMicros, plannedPieces: job.plannedQuantity, donePieces: job.goodPieces
+            )
+        }
+    }
+
+    /// How much is missing for the jobs already planned. Zero when there is enough.
+    var shortfallMicros: Int { max(0, neededMicros - remainingMicros) }
+
     var canBeDeleted: Bool { plannedUses.isEmpty && purchases.allSatisfy { $0.usages.isEmpty } }
 
     /// Meters of filament left, or nil for resin and materials without a density.

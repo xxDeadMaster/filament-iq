@@ -27,16 +27,15 @@ struct ProjectsView: View {
                         Menu {
                             Picker("Show", selection: $show) { ForEach(Show.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                         } label: {
-                            Label("Show: \(show.rawValue)", systemImage: "line.3.horizontal.decrease")
+                            MenuLabel(text: "Show: \(show.rawValue)", symbol: "line.3.horizontal.decrease")
                         }
-                        .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
                         if shown.isEmpty {
                             Text(search.isEmpty ? "Nothing in this list." : "No projects match \u{201C}\(search)\u{201D}.")
                                 .foregroundStyle(Palette.textSecondary)
                         }
                     }
                     ForEach(shown) { project in
-                        NavigationLink(value: project) { ProjectCard(project: project) }.buttonStyle(.plain)
+                        NavigationLink(value: project) { ProjectCard(project: project) }.buttonStyle(PressableStyle())
                     }
                 }
                 .padding(Spacing.l)
@@ -158,7 +157,7 @@ struct ProjectDetailView: View {
                     .buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("project.addPart")
                 moneyCard(summary)
                 if let quote = project.acceptedQuote {
-                    NavigationLink(value: quote) { QuoteCard(quote: quote) }.buttonStyle(.plain)
+                    NavigationLink(value: quote) { QuoteCard(quote: quote) }.buttonStyle(PressableStyle())
                 }
                 if !project.details.isEmpty || !project.notes.isEmpty {
                     CardView {
@@ -274,7 +273,7 @@ struct ProjectDetailView: View {
                     .font(.subheadline).frame(minHeight: 44).contentShape(.rect)
                     .accessibilityElement(children: .combine)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableStyle())
                 .accessibilityIdentifier("project.job")
             }
             Button("Add print job") { sheet = .addJob(part) }
@@ -311,7 +310,7 @@ struct ProjectDetailView: View {
                     DetailRow(label: expense.title, value: DisplayFormat.money(minor: expense.amountMinor, currencyCode: expense.currencyCode))
                         .frame(minHeight: 44)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableStyle())
             }
         }
     }

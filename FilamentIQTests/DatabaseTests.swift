@@ -193,6 +193,14 @@ import Testing
             return
         }
         #expect(Set(errors.messages.keys) == [.businessName, .email, .laborRate, .failureAllowance])
+
+        // Rates can be saved before the business has a name.
+        var nameless = filledDraft()
+        nameless.businessName = ""
+        guard case .success = nameless.validated(for: .rates, locale: us) else {
+            Issue.record("A missing name must not block the rates page")
+            return
+        }
     }
 
     @Test func formatsRatesForDisplay() {

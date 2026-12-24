@@ -28,7 +28,7 @@ extension Decimal {
     }
 
     /// Rounds to a whole number, or returns nil when it does not fit in Int.
-    func roundedToInt() -> Int? {
+    public func roundedToInt() -> Int? {
         guard !isNaN else { return nil }
         let whole = rounded(toPlaces: 0)
         guard whole <= Decimal(Int.max), whole >= Decimal(Int.min) else { return nil }

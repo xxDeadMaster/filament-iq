@@ -8,6 +8,7 @@ struct MoneyView: View {
     }
 
     @Environment(\.modelContext) private var context
+    @Environment(\.business) private var business
     @Query(sort: \RevenueRecord.receivedAt, order: .reverse) private var payments: [RevenueRecord]
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
     @State private var showsExpenses = false
@@ -24,6 +25,7 @@ struct MoneyView: View {
                         Text("Expenses").tag(true)
                     }
                     .pickerStyle(.segmented)
+                    monthCard
                     if showsExpenses { expenseList } else { paymentList }
                 }
                 .padding(Spacing.l)
@@ -55,6 +57,28 @@ struct MoneyView: View {
     }
 
     @ViewBuilder
+    private var monthCard: some View {
+        if !(showsExpenses ? expenses.isEmpty : payments.isEmpty) {
+            CardView {
+                MetricTile(
+                    label: showsExpenses ? "Expenses this month" : "Received this month",
+                    value: DisplayFormat.money(minor: monthMinor, currencyCode: business.currencyCode),
+                    unit: showsExpenses ? "not counting stock and maintenance" : "tax included"
+                )
+            }
+        }
+    }
+
+    private var monthMinor: Int {
+        func counts(_ date: Date, _ code: String) -> Bool {
+            code == business.currencyCode && Calendar.current.isDate(date, equalTo: .now, toGranularity: .month)
+        }
+        return showsExpenses
+            ? expenses.filter { counts($0.date, $0.currencyCode) }.reduce(0) { $0 + $1.amountMinor }
+            : payments.filter { counts($0.receivedAt, $0.currencyCode) }.reduce(0) { $0 + $1.amountBeforeTaxMinor + $1.taxMinor }
+    }
+
+    @ViewBuilder
     private var paymentList: some View {
         if payments.isEmpty {
             CardView {
@@ -81,7 +105,7 @@ struct MoneyView: View {
                     Text(DisplayFormat.money(minor: payment.amountBeforeTaxMinor + payment.taxMinor, currencyCode: payment.currencyCode))
                         .font(.headline.monospacedDigit()).foregroundStyle(Palette.textPrimary)
                     Button("Remove payment", systemImage: "trash", role: .destructive) { paymentToDelete = payment }
-                        .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                        .buttonStyle(IconButtonStyle())
                 }
             }
         }
@@ -106,7 +130,7 @@ struct MoneyView: View {
                     amount: DisplayFormat.money(minor: expense.amountMinor, currencyCode: expense.currencyCode)
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableStyle())
         }
     }
 }

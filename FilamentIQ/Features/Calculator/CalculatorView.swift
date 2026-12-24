@@ -84,7 +84,7 @@ struct CalculatorView: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableStyle())
         .accessibilityIdentifier("calculator.new.\(technology.rawValue)")
     }
 
@@ -106,7 +106,7 @@ struct CalculatorView: View {
                     .contentShape(.rect)
                     .accessibilityElement(children: .combine)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableStyle())
                 .accessibilityIdentifier("calculator.saved")
                 Menu {
                     Button("Create quote", systemImage: "doc.text") { sheet = .quote(calculation) }

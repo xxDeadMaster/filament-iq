@@ -1,10 +1,89 @@
 import SwiftData
 import SwiftUI
 
+/// One subject per page, so nothing has to be searched for in a long form.
+enum SettingsPage: String, CaseIterable, Identifiable {
+    case business, rates, quotes, reminders, appearance
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .business: "Business"
+        case .rates: "Rates and pricing"
+        case .quotes: "Tax and quotes"
+        case .reminders: "Reminders"
+        case .appearance: "Units and appearance"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .business: "Name, contact details, logo and currency"
+        case .rates: "Electricity, labor, printers and markup"
+        case .quotes: "Tax rate, valid days and terms"
+        case .reminders: "Stock, maintenance and quotes"
+        case .appearance: "Metric or US units, accent color"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .business: "building.2"
+        case .rates: "dollarsign.circle"
+        case .quotes: "percent"
+        case .reminders: "bell"
+        case .appearance: "paintpalette"
+        }
+    }
+
+}
+
 struct SettingsView: View {
+    @Environment(\.accent) private var accent
+
+    private var version: String {
+        let info = Bundle.main.infoDictionary
+        return "\(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))"
+    }
+
+    var body: some View {
+        ScreenBackground {
+            ScrollView {
+                VStack(spacing: Spacing.l) {
+                    CardView {
+                        ForEach(SettingsPage.allCases) { page in
+                            NavigationLink(value: page) {
+                                RowLabel(title: page.title, detail: page.detail) { IconTile(symbol: page.symbol, color: accent.foreground) }
+                            }
+                            .buttonStyle(PressableStyle())
+                            .accessibilityIdentifier("settings.page.\(page.rawValue)")
+                            if page != SettingsPage.allCases.last { Divider().overlay(Palette.border) }
+                        }
+                    }
+                    CardView {
+                        SectionTitle(text: "About")
+                        DetailRow(label: "Version", value: version)
+                        if let link = URL(string: "https://github.com/xxDeadMaster/filament-iq/releases") {
+                            Link(destination: link) { Label("Updates and release notes", systemImage: "arrow.up.right.square") }
+                                .font(.subheadline).frame(minHeight: 44)
+                        }
+                        Text("Your records stay on this iPhone. The app has no account, ads or tracking.")
+                            .font(.footnote).foregroundStyle(Palette.textSecondary)
+                    }
+                }
+                .padding(Spacing.l)
+            }
+        }
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct SettingsPageView: View {
     @Environment(\.modelContext) private var context
     @Environment(AppLaunch.self) private var launch
     @Query private var allSettings: [BusinessSettings]
+    let page: SettingsPage
 
     @State private var draft = SettingsDraft()
     @State private var savedDraft = SettingsDraft()
@@ -19,12 +98,13 @@ struct SettingsView: View {
             ScrollViewReader { scroller in
                 ScrollView {
                     VStack(spacing: Spacing.l) {
-                        businessCard
-                        ratesCard
-                        pricingCard
-                        quoteCard
-                        remindersCard
-                        appearanceCard
+                        switch page {
+                        case .business: businessCard; currencyCard
+                        case .rates: ratesCard; pricingCard
+                        case .quotes: quoteCard
+                        case .reminders: remindersCard
+                        case .appearance: appearanceCard
+                        }
                     }
                     .padding(Spacing.l)
                 }
@@ -32,7 +112,7 @@ struct SettingsView: View {
                 .safeAreaInset(edge: .bottom) { saveBar(scroller) }
             }
         }
-        .navigationTitle("Settings")
+        .navigationTitle(page.title)
         .navigationBarTitleDisplayMode(.inline)
         .keyboardDoneButton()
         .onAppear(perform: load)
@@ -44,12 +124,18 @@ struct SettingsView: View {
 
     private var businessCard: some View {
         CardView {
-            SectionTitle(text: "Business")
+            SectionTitle(text: "Shown on your quotes and invoices")
             input("Business name", $draft.businessName, .businessName, capitalization: .words)
             input("Email", $draft.email, .email, keyboard: .emailAddress, capitalization: .never)
             input("Phone", $draft.phone, .phone, keyboard: .phonePad)
             InputField(label: "Address", text: $draft.address, capitalization: .words, isMultiline: true, identifier: "settings.address")
             PhotoField(label: "Logo", data: $draft.logo, keepsTransparency: true)
+        }
+    }
+
+    private var currencyCard: some View {
+        CardView {
+            SectionTitle(text: "Currency")
             pickerRow("Currency") {
                 Picker("Currency", selection: $draft.currencyCode) {
                     ForEach(currencies, id: \.self) { code in
@@ -60,12 +146,6 @@ struct SettingsView: View {
             Text("Changing this does not convert amounts you have already recorded.")
                 .font(.footnote)
                 .foregroundStyle(Palette.textSecondary)
-            pickerRow("Show amounts in") {
-                Picker("Show amounts in", selection: $draft.measurement) {
-                    Text("Metric (g, ml, m)").tag(MeasurementSystem.metric)
-                    Text("US (oz, fl oz, ft)").tag(MeasurementSystem.imperial)
-                }
-            }
         }
     }
 
@@ -112,17 +192,25 @@ struct SettingsView: View {
 
     private var appearanceCard: some View {
         CardView {
-            SectionTitle(text: "Appearance")
+            SectionTitle(text: "Show amounts in")
+            Picker("Show amounts in", selection: $draft.measurement) {
+                Text("Metric (g, ml, m)").tag(MeasurementSystem.metric)
+                Text("US (oz, fl oz, ft)").tag(MeasurementSystem.imperial)
+            }
+            .pickerStyle(.segmented)
+            SectionTitle(text: "Accent color").padding(.top, Spacing.m)
             Picker("Accent color", selection: $draft.accent) {
                 Text("Violet").tag(AccentChoice.violet)
                 Text("Cyan").tag(AccentChoice.cyan)
             }
             .pickerStyle(.segmented)
+            Text("For stronger outlines and text, turn on Increase Contrast in the iPhone's Settings app under Accessibility, Display and Text Size.")
+                .font(.footnote).foregroundStyle(Palette.textSecondary)
         }
     }
 
     private func saveBar(_ scroller: ScrollViewProxy) -> some View {
-        Button(hasChanges ? "Save settings" : "Saved") { save(scroller) }
+        Button(hasChanges ? "Save" : "Saved") { save(scroller) }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(!hasChanges)
             .accessibilityIdentifier("settings.save")
@@ -131,7 +219,7 @@ struct SettingsView: View {
             .background(Palette.background)
     }
 
-    private var hasChanges: Bool { draft != savedDraft || draft.businessName.isEmpty }
+    private var hasChanges: Bool { draft != savedDraft || (page == .business && draft.businessName.isEmpty) }
 
     /// Includes a currency restored from a backup even when it is not in the short list.
     private var currencies: [String] {
@@ -148,7 +236,7 @@ struct SettingsView: View {
 
     private func save(_ scroller: ScrollViewProxy) {
         hideKeyboard()
-        switch draft.validated() {
+        switch draft.validated(for: page) {
         case .failure(let problems):
             errors = problems.messages
             if let first = SettingsDraft.Field.allCases.first(where: { problems.messages[$0] != nil }) {

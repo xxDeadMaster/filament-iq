@@ -6,7 +6,7 @@ enum AppTab: Hashable {
 }
 
 enum MoreDestination: Hashable {
-    case quotes, customers, money, analytics, printers, assistant, backup, settings
+    case quotes, customers, money, printers, assistant, backup, settings
 }
 
 @MainActor
@@ -49,13 +49,15 @@ final class AppRouter {
 
 struct RootView: View {
     @State private var router = AppRouter()
+    // Kept here, so a conversation is still there after visiting another tab.
+    @State private var conversation = AIConversation()
     @Query private var allSettings: [BusinessSettings]
 
     var body: some View {
         let accent = (allSettings.first?.accent ?? .violet).colors
         TabView(selection: $router.selectedTab) {
             Tab("Dashboard", systemImage: "square.grid.2x2", value: AppTab.dashboard) {
-                NavigationStack { DashboardView() }
+                NavigationStack { DashboardView().recordDestinations() }
             }
             Tab("Calculator", systemImage: "function", value: AppTab.calculator) {
                 NavigationStack { CalculatorView() }
@@ -74,6 +76,7 @@ struct RootView: View {
         .environment(\.accent, accent)
         .environment(\.business, BusinessContext(allSettings.first))
         .environment(router)
+        .environment(conversation)
     }
 }
 
@@ -87,76 +90,17 @@ extension View {
             .navigationDestination(for: PrintJob.self) { JobDetailView(job: $0) }
             .navigationDestination(for: Quote.self) { QuoteDetailView(quote: $0) }
             .navigationDestination(for: Expense.self) { ExpenseDetailView(expense: $0) }
-    }
-}
-
-struct MoreView: View {
-    @Environment(\.accent) private var accent
-
-    var body: some View {
-        ScreenBackground {
-            ScrollView {
-                VStack(spacing: Spacing.m) {
-                    row("Quotes", "Prices for customers, as PDFs", "doc.text", .quotes)
-                        .accessibilityIdentifier("more.quotes")
-                    row("Customers", "Contact details and history", "person.2", .customers)
-                        .accessibilityIdentifier("more.customers")
-                    row("Payments and expenses", "Money in and money out", "banknote", .money)
-                        .accessibilityIdentifier("more.money")
-                    row("Analytics", "Revenue, costs and profit over time", "chart.bar", .analytics)
-                        .accessibilityIdentifier("more.analytics")
-                    row("Printers", "Hours, running cost and maintenance", "printer", .printers)
-                        .accessibilityIdentifier("more.printers")
-                    row("AI Studio", "Ask about your business", "sparkles", .assistant)
-                        .accessibilityIdentifier("more.assistant")
-                    row("Backup and data", "Back up, restore and export", "externaldrive", .backup)
-                        .accessibilityIdentifier("more.backup")
-                    row("Settings", "Business details, currency and default rates", "gearshape", .settings)
-                        .accessibilityIdentifier("more.settings")
-                }
-                .padding(Spacing.l)
-            }
-        }
-        .navigationTitle("More")
-        .navigationDestination(for: MoreDestination.self) { destination in
-            switch destination {
-            case .quotes: QuotesView()
-            case .customers: CustomersView()
-            case .money: MoneyView()
-            case .analytics: AnalyticsView()
-            case .assistant: AIStudioView()
-            case .backup: BackupView()
-            case .printers: PrintersView()
-            case .settings: SettingsView()
-            }
-        }
-    }
-
-    private func row(_ title: String, _ detail: String, _ symbol: String, _ destination: MoreDestination) -> some View {
-        NavigationLink(value: destination) {
-            CardView {
-                HStack(spacing: Spacing.m) {
-                    Image(systemName: symbol)
-                        .font(.title3)
-                        .foregroundStyle(accent.foreground)
-                        .frame(width: 32)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text(title).font(.headline).foregroundStyle(Palette.textPrimary)
-                        Text(detail)
-                            .font(.subheadline)
-                            .foregroundStyle(Palette.textSecondary)
-                            .multilineTextAlignment(.leading)
-                    }
-                    Spacer(minLength: Spacing.s)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Palette.textSecondary)
-                        .accessibilityHidden(true)
+            .navigationDestination(for: SettingsPage.self) { SettingsPageView(page: $0) }
+            .navigationDestination(for: MoreDestination.self) { destination in
+                switch destination {
+                case .quotes: QuotesView()
+                case .customers: CustomersView()
+                case .money: MoneyView()
+                case .assistant: AIStudioView()
+                case .backup: BackupView()
+                case .printers: PrintersView()
+                case .settings: SettingsView()
                 }
             }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
     }
 }

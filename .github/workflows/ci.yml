@@ -2,8 +2,7 @@ name: Build and test
 
 on:
   push:
-    branches-ignore: [ci-results]
-    paths-ignore: ["**.md"]
+    branches-ignore: [ci-results, builds]
   workflow_dispatch:
 
 # A newer push replaces a running build, which saves Mac minutes.
@@ -12,52 +11,68 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
+  # No waiting for tests. Two kinds of Mac are asked, because one is often busy, and the
+  # first to finish puts the file on the `builds` branch.
+  build:
+    name: Quick build (${{ matrix.machine }})
+    if: github.ref != 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [macos-15, macos-26]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the app
+        run: |
+          sudo xcode-select -s "$(python3 .github/scripts/newest-xcode.py)/Contents/Developer"
+          bash .github/scripts/build-ipa.sh
+      - name: Save to the builds branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git rev-parse 'HEAD^{tree}' > results/TREE.txt
+          sh .github/scripts/publish-results.sh "build success" builds
+
   core:
     name: Calculation package (Linux)
+    if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     container: swift:6.2
     timeout-minutes: 10
-    permissions:
-      contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Test
-        shell: bash
-        run: |
-          set -o pipefail
-          mkdir -p "$GITHUB_WORKSPACE/results"
-          swift test --package-path Packages/FilamentIQCore 2>&1 | tee "$GITHUB_WORKSPACE/results/core.log"
-      - name: Publish failure log
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: sh .github/scripts/publish-results.sh "core tests FAILED"
+        run: swift test --package-path Packages/FilamentIQCore
 
-  # The tests are split over several Macs that run at the same time.
+  # The full tests take longer, so they run only when a commit message contains [test].
   app:
-    name: iPhone app (${{ matrix.shard }})
-    needs: core
-    if: github.ref != 'refs/heads/main'
-    runs-on: macos-26
-    timeout-minutes: 40
+    name: iPhone tests (${{ matrix.shard }})
+    if: github.ref != 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[test]'))
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
         include:
-          - shard: units
-            tests: -only-testing:FilamentIQTests -only-testing:FilamentIQUITests/InsightFlowTests
-          - shard: calculator
-            tests: -only-testing:FilamentIQUITests/CalculatorFlowTests
-          - shard: records
-            tests: -only-testing:FilamentIQUITests/FoundationFlowTests -only-testing:FilamentIQUITests/RecordsFlowTests
-          - shard: sales
-            tests: -only-testing:FilamentIQUITests/SalesFlowTests
+          - shard: main
+            machine: macos-26
+            tests: -only-testing:FilamentIQTests -only-testing:FilamentIQUITests/InsightFlowTests -only-testing:FilamentIQUITests/FoundationFlowTests -only-testing:FilamentIQUITests/AccessFlowTests
+          - shard: flows
+            machine: macos-26
+            tests: -only-testing:FilamentIQUITests/CalculatorFlowTests -only-testing:FilamentIQUITests/RecordsFlowTests -only-testing:FilamentIQUITests/SalesFlowTests
+          # The oldest version the app supports.
+          - shard: ios18
+            machine: macos-15
+            ios: "18"
+            tests: -only-testing:FilamentIQTests -only-testing:FilamentIQUITests/InsightFlowTests -only-testing:FilamentIQUITests/FoundationFlowTests
     steps:
-      - uses: actions/checkout@v4
-      - name: Build and test in the simulator
+      - uses: actions/checkout@v5
+      - name: Test in the simulator
         env:
           TESTS: ${{ matrix.tests }}
         run: |
@@ -65,12 +80,8 @@ jobs:
           mkdir -p results
           sudo xcode-select -s "$(python3 .github/scripts/newest-xcode.py)/Contents/Developer"
           xcodebuild -version | tee results/xcode.txt
-          if [ "${{ matrix.shard }}" = units ]; then
-            # The published app uses this optimized build, which the compiler checks more strictly.
-            bash .github/scripts/build-ipa.sh
-          fi
           xcrun simctl list devices available --json > /tmp/devices.json
-          DEVICE=$(python3 .github/scripts/pick-simulator.py < /tmp/devices.json 2> results/device.txt)
+          DEVICE=$(python3 .github/scripts/pick-simulator.py ${{ matrix.ios }} < /tmp/devices.json 2> results/device.txt)
           cat results/device.txt
           xcodebuild test \
             -project FilamentIQ.xcodeproj \
@@ -88,7 +99,7 @@ jobs:
             xcrun xcresulttool get test-results summary --path results/Tests.xcresult > results/summary.json || true
             rm -rf results/Tests.xcresult
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: results-${{ matrix.shard }}
@@ -97,15 +108,13 @@ jobs:
 
   results:
     name: Publish results
-    needs: app
+    needs: [core, app]
     if: always() && needs.app.result != 'skipped' && needs.app.result != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
         with:
           pattern: results-*
           path: results
@@ -114,35 +123,34 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git rev-parse 'HEAD^{tree}' > results/TREE.txt
-          sh .github/scripts/publish-results.sh "app ${{ needs.app.result }}"
+          sh .github/scripts/publish-results.sh "core ${{ needs.core.result }}, app ${{ needs.app.result }}"
 
-  # Publishes the file that was built and tested on the branch. Nothing is built again.
+  # Publishes the file that was built from exactly the code that passed every test.
   release:
     name: Publish release
-    needs: core
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: write
     steps:
-      - uses: actions/checkout@v4
-      - name: Confirm that exactly these files passed every test
+      - uses: actions/checkout@v5
+      - name: Confirm that exactly these files were tested and built
         run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
           git fetch -q --depth=1 origin ci-results
-          git show FETCH_HEAD:STATUS.txt
-          git show FETCH_HEAD:STATUS.txt | grep -qx "status: app success"
-          test "$(git show FETCH_HEAD:TREE.txt)" = "$(git rev-parse 'HEAD^{tree}')"
-          git archive FETCH_HEAD results-units/ipa | tar x
-          (cd results-units/ipa && sha256sum -c SHA256.txt)
+          git show FETCH_HEAD:STATUS.txt | grep -qx "status: core success, app success"
+          test "$(git show FETCH_HEAD:TREE.txt)" = "$tree"
+          git fetch -q --depth=1 origin builds
+          test "$(git show FETCH_HEAD:TREE.txt)" = "$tree"
+          git archive FETCH_HEAD ipa | tar x
+          (cd ipa && sha256sum -c SHA256.txt)
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd results-units/ipa
+          cd ipa
           VERSION=$(cat VERSION.txt)
           BUILD=$(cat BUILD.txt)
           gh release create "v$VERSION-build.$BUILD" "FilamentIQ-$VERSION.ipa" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "Filament IQ $VERSION (build $BUILD)" \
-            --notes-file ../../.github/release-notes.md
+            --notes-file ../.github/release-notes.md

@@ -86,13 +86,15 @@ struct SettingsDraft: Equatable {
     }
 
     /// Returns checked values, or a message for each field that needs fixing.
-    func validated(locale: Locale = .current) -> Result<Values, FieldErrors<Field>> {
+    /// The business name is needed only on the page that asks for it.
+    func validated(for page: SettingsPage = .business, locale: Locale = .current) -> Result<Values, FieldErrors<Field>> {
         var check = FormCheck<Field>(locale: locale)
         if !email.trimmed.isEmpty && !Self.looksLikeEmail(email.trimmed) {
             check.fail(.email, "Enter an address such as name@example.com.")
         }
         let values = Values(
-            businessName: check.required(businessName, .businessName, "Enter your business name."),
+            businessName: page == .business
+                ? check.required(businessName, .businessName, "Enter your business name.") : businessName.trimmed,
             email: email.trimmed,
             phone: phone.trimmed,
             currencyCode: currencyCode,

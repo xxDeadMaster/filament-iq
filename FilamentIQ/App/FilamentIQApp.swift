@@ -20,10 +20,13 @@ struct FilamentIQApp: App {
                             // Reminders follow the records each time the app is opened or left.
                             if phase != .inactive { await launch.updateReminders() }
                         }
+                case .switching:
+                    ScreenBackground { ProgressView("Opening your records").controlSize(.large).tint(Palette.textSecondary) }
                 case .failed(let message):
                     DatabaseErrorView(message: message) { launch.open() }
                 }
             }
+            .failureAlert("That did not work", message: $launch.problem)
             .preferredColorScheme(.dark)
         }
     }
@@ -36,10 +39,13 @@ struct FilamentIQApp: App {
 final class AppLaunch {
     enum State {
         case ready(ModelContainer)
+        case switching
         case failed(String)
     }
 
     private(set) var state = State.failed("")
+    /// Why the last switch did not happen. The records shown are unchanged.
+    var problem: String?
     private(set) var library = StoreLibrary.State()
     private(set) var lastBackup: Date?
     private let stores: StoreLibrary
@@ -66,34 +72,44 @@ final class AppLaunch {
         }
     }
 
-    func restore(_ data: Data) throws {
-        try BackupService.restore(data, library: stores)
-        open()
-    }
+    func restore(_ data: Data) async { await change { try BackupService.restore(data, library: stores) } }
 
-    func swapWithPrevious() throws {
-        try stores.swapWithPrevious()
-        open()
-    }
+    func swapWithPrevious() async { await change { try stores.swapWithPrevious() } }
 
-    func startDemo() throws {
-        // Left over from a start that was interrupted.
-        stores.removeFolder(StoreLibrary.demoFolder)
-        do {
-            let container = try AppDatabase.makeContainer(at: .file(stores.storeURL(inFolder: StoreLibrary.demoFolder)))
-            container.mainContext.autosaveEnabled = false
-            try DemoData.fill(container.mainContext)
-            try stores.setDemo(true)
-        } catch {
+    func startDemo() async {
+        await change {
+            // Left over from a start that was interrupted.
             stores.removeFolder(StoreLibrary.demoFolder)
-            throw error
+            do {
+                let container = try AppDatabase.makeContainer(at: .file(stores.storeURL(inFolder: StoreLibrary.demoFolder)))
+                container.mainContext.autosaveEnabled = false
+                try DemoData.fill(container.mainContext)
+                try stores.setDemo(true)
+            } catch {
+                stores.removeFolder(StoreLibrary.demoFolder)
+                throw error
+            }
         }
-        open()
     }
 
-    func endDemo() throws {
-        try stores.setDemo(false)
-        open()
+    func endDemo() async { await change { try stores.setDemo(false) } }
+
+    /// Closes every screen before the database under them changes. A screen that is still open
+    /// would read records that no longer exist, which stops the app.
+    private func change(_ action: () throws -> Void) async {
+        guard case .ready(let old) = state else { return }
+        state = .switching
+        try? await Task.sleep(for: .milliseconds(500))
+        do {
+            try action()
+            open()
+        } catch {
+            problem = error.localizedDescription
+            state = .ready(old)
+        }
+        // The old database stays in memory until its last screen has finished closing.
+        try? await Task.sleep(for: .milliseconds(500))
+        withExtendedLifetime(old) {}
     }
 
     func markBackedUp() {

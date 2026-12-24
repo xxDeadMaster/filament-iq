@@ -70,6 +70,11 @@ final class SalesFlowTests: AppFlowTestCase {
         capture("21-payment")
         app.buttons["editor.save"].firstMatch.tap()
         XCTAssertTrue(text("Paid in full").waitForExistence(timeout: 10))
+        tapButton("quote.invoice")
+        XCTAssertTrue(app.buttons["Close"].firstMatch.waitForExistence(timeout: 10))
+        sleep(2)
+        capture("21a-invoice")
+        app.buttons["Close"].firstMatch.tap()
 
         app.terminate()
         launch(reset: false)

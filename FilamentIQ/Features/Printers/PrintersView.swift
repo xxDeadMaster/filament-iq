@@ -26,7 +26,7 @@ struct PrintersView: View {
                             .padding(.vertical, Spacing.xxl)
                     }
                     ForEach(shown) { printer in
-                        NavigationLink(value: printer) { row(printer) }.buttonStyle(.plain)
+                        NavigationLink(value: printer) { row(printer) }.buttonStyle(PressableStyle())
                     }
                     if printers.contains(where: \.isArchived) {
                         Button(showsArchived ? "Show active printers" : "Show archived printers") { showsArchived.toggle() }
@@ -171,7 +171,7 @@ struct PrinterDetailView: View {
                     .clipShape(.rect(cornerRadius: Radius.control))
                     .accessibilityLabel("Photo of \(printer.name)")
             }
-            HStack(alignment: .top, spacing: Spacing.l) {
+            TileGrid {
                 MetricTile(label: "Hours", value: DisplayFormat.hours(micros: printer.totalHoursMicros))
                 MetricTile(
                     label: "Hourly rate",

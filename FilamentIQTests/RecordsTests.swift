@@ -142,13 +142,29 @@ import UIKit
         try service.recordUse(of: try #require(pla.purchases.first), amountMicros: 500_000_000, reason: .print, notes: "")
 
         let summary = DashboardSummary(
-            materials: try context.fetch(FetchDescriptor<Material>()), printers: [], expenses: [], currencyCode: "USD"
+            materials: try context.fetch(FetchDescriptor<Material>()), printers: [], currencyCode: "USD"
         )
         #expect(summary.inventoryValueMinor == 3300 + 3000)
         #expect(summary.valueByType == [.init(name: "PLA", valueMinor: 3300), .init(name: "PETG", valueMinor: 3000)])
-        #expect(summary.spentThisMonthMinor == 4400 + 3000)
         #expect(summary.filamentMicros == 3_500_000_000)
         #expect(summary.leavesOutOtherCurrencies)
+    }
+
+    @Test func forecastsStockFromRealUse() throws {
+        let now = Date.now
+        func ago(_ days: Int) -> Date { Calendar.current.date(byAdding: .day, value: -days, to: now) ?? now }
+        let material = try addMaterial(price: "20")
+        let spool = try #require(material.purchases.first)
+        for (days, grams) in [(20, 100), (2, 100)] {
+            try service.recordUse(of: spool, amountMicros: grams * 1_000_000, reason: .print, notes: "", date: ago(days))
+        }
+        // 200 g in 20 days is 10 g a day, so 800 g lasts 80 days.
+        #expect(material.remainingMicros == 800_000_000)
+        #expect(material.daysLeft(now: now) == 80)
+        #expect(material.neededMicros == 0)
+        // Counting the spool again is not use, so the pace stays the same.
+        try service.setRemaining(spool, toMicros: 400_000_000)
+        #expect(material.daysLeft(now: now) == 40)
     }
 
     @Test func formsRejectImpossibleValues() {

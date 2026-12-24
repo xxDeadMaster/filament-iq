@@ -35,7 +35,7 @@ struct InventoryView: View {
                         }
                         ForEach(shown) { material in
                             NavigationLink(value: material) { MaterialRow(material: material) }
-                                .buttonStyle(.plain)
+                                .buttonStyle(PressableStyle())
                         }
                     }
                     .padding(Spacing.l)
@@ -66,7 +66,7 @@ struct InventoryView: View {
                     ForEach(MaterialFilter.Show.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
             } label: {
-                Label("Show: \(filter.show.rawValue)", systemImage: "line.3.horizontal.decrease")
+                MenuLabel(text: "Show: \(filter.show.rawValue)", symbol: "line.3.horizontal.decrease")
             }
             Spacer()
             Menu {
@@ -74,11 +74,9 @@ struct InventoryView: View {
                     ForEach(MaterialFilter.Sort.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
             } label: {
-                Label(filter.sort.rawValue, systemImage: "arrow.up.arrow.down")
+                MenuLabel(text: filter.sort.rawValue, symbol: "arrow.up.arrow.down")
             }
         }
-        .font(.subheadline.weight(.semibold))
-        .frame(minHeight: 44)
     }
 }
 
@@ -112,7 +110,11 @@ private struct MaterialRow: View {
                     Text(material.displayName).font(.headline).foregroundStyle(Palette.textPrimary)
                     Text("\(material.typeName) · \(material.colorName)")
                         .font(.subheadline).foregroundStyle(Palette.textSecondary)
-                    if material.isLowOnStock { StatusBadge(text: "Low stock", tone: .warning) }
+                    if material.shortfallMicros > 0 {
+                        StatusBadge(text: "Short for open jobs", tone: .critical)
+                    } else if material.isLowOnStock {
+                        StatusBadge(text: "Low stock", tone: .warning)
+                    }
                 }
                 Spacer(minLength: Spacing.s)
                 Text(DisplayFormat.quantity(micros: material.remainingMicros, material.technology, business.measurement))

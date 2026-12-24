@@ -27,7 +27,7 @@ struct CustomersView: View {
                         NavigationLink(value: customer) {
                             LinkCard(title: customer.name, detail: customer.businessName)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressableStyle())
                     }
                     if customers.contains(where: \.isArchived) {
                         Button(showsArchived ? "Show active customers" : "Show archived customers") { showsArchived.toggle() }
@@ -120,10 +120,10 @@ struct CustomerDetailView: View {
                     Button("New project") { sheet = .project }.buttonStyle(SecondaryButtonStyle())
                 }
                 ForEach(customer.quotes.sorted { $0.issueDate > $1.issueDate }) { quote in
-                    NavigationLink(value: quote) { QuoteCard(quote: quote) }.buttonStyle(.plain)
+                    NavigationLink(value: quote) { QuoteCard(quote: quote) }.buttonStyle(PressableStyle())
                 }
                 ForEach(customer.projects.sorted { $0.createdAt > $1.createdAt }) { project in
-                    NavigationLink(value: project) { ProjectCard(project: project) }.buttonStyle(.plain)
+                    NavigationLink(value: project) { ProjectCard(project: project) }.buttonStyle(PressableStyle())
                 }
             }
             .padding(Spacing.l)
@@ -191,7 +191,7 @@ struct CustomerDetailView: View {
             .reduce(0) { $0 + $1.amountBeforeTaxMinor }
         return CardView {
             SectionTitle(text: "History")
-            HStack(alignment: .top, spacing: Spacing.l) {
+            TileGrid {
                 MetricTile(label: "Paid, before tax", value: DisplayFormat.money(minor: received, currencyCode: business.currencyCode))
                 MetricTile(label: "Projects", value: customer.projects.count.formatted())
                 MetricTile(label: "Quotes", value: customer.quotes.count.formatted())

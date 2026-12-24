@@ -109,13 +109,25 @@ struct MaterialDetailView: View {
                     Text(material.typeName).font(.subheadline).foregroundStyle(Palette.textSecondary)
                 }
             }
-            HStack(alignment: .top, spacing: Spacing.l) {
+            TileGrid {
                 MetricTile(
                     label: "Remaining",
                     value: DisplayFormat.quantity(micros: material.remainingMicros, material.technology, business.measurement),
                     unit: material.remainingMeters.map { "about \(DisplayFormat.length(meters: $0, business.measurement))" }
                 )
                 MetricTile(label: "Value left", value: valueText)
+            }
+            if let days = material.daysLeft() {
+                Label("Lasts about \(days) more \(days == 1 ? "day" : "days") at your pace of the last two months", systemImage: "calendar")
+                    .font(.subheadline).foregroundStyle(Palette.textSecondary)
+            }
+            if material.neededMicros > 0 {
+                let short = material.shortfallMicros
+                Label(
+                    "Open jobs need \(quantity(material.neededMicros))" + (short > 0 ? ", \(quantity(short)) more than you have" : ""),
+                    systemImage: short > 0 ? StatusBadge.Tone.critical.symbol : "square.stack.3d.up"
+                )
+                .font(.subheadline).foregroundStyle(short > 0 ? Palette.critical : Palette.textSecondary)
             }
             if material.isArchived { StatusBadge(text: "Archived", tone: .warning) }
             if material.isLowOnStock { StatusBadge(text: "Low stock", tone: .warning) }
@@ -244,8 +256,7 @@ struct MaterialDetailView: View {
                         .monospacedDigit()
                         if usage.run == nil {
                             Button("Remove entry", systemImage: "arrow.uturn.backward") { usageToUndo = usage }
-                                .labelStyle(.iconOnly)
-                                .frame(width: 44, height: 44)
+                                .buttonStyle(IconButtonStyle())
                         }
                     }
                     .font(.subheadline)
