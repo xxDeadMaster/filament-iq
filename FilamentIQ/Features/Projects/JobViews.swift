@@ -31,7 +31,7 @@ struct JobDetailView: View {
         ScrollView {
             VStack(spacing: Spacing.l) {
                 CardView {
-                    HStack(alignment: .top, spacing: Spacing.l) {
+                    TileGrid {
                         MetricTile(label: "Printed", value: "\(job.goodPieces) of \(job.plannedQuantity)")
                             .accessibilityIdentifier("job.progress")
                         MetricTile(label: "Status", value: job.status.label)

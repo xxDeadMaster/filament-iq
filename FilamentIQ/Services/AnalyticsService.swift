@@ -80,6 +80,8 @@ struct AnalyticsReport {
     let productionCostMinor: Int
     let otherExpensesMinor: Int
     let materialSpendingMinor: Int
+    /// Everything paid out in the period: stock, upkeep and all expenses.
+    let paidOutMinor: Int
     let failedCostMinor: Int
     let failedCount: Int
     let runCount: Int
@@ -99,9 +101,10 @@ struct AnalyticsReport {
     /// Revenue minus the cost of the prints made.
     var grossProfitMinor: Int { revenueMinor - productionCostMinor }
     var profitMinor: Int { grossProfitMinor - otherExpensesMinor }
+    var costMinor: Int { productionCostMinor + otherExpensesMinor }
     var margin: Decimal? { revenueMinor > 0 ? Decimal(profitMinor) / Decimal(revenueMinor) : nil }
     var hasActivity: Bool {
-        revenueMinor != 0 || productionCostMinor != 0 || otherExpensesMinor != 0 || materialSpendingMinor != 0 || runCount > 0
+        revenueMinor != 0 || productionCostMinor != 0 || otherExpensesMinor != 0 || paidOutMinor != 0 || runCount > 0
     }
 
     init(_ records: ReportRecords, interval: DateInterval, currencyCode: String, now: Date = .now, calendar: Calendar = .current) {
@@ -116,7 +119,8 @@ struct AnalyticsReport {
         func inside(_ date: Date) -> Bool { date >= interval.start && date < interval.end }
 
         let days = interval.duration / 86_400
-        let bucket: Calendar.Component = days <= 14 ? .day : days <= 100 ? .weekOfYear : .month
+        // Half a day of room, because clocks change during some months.
+        let bucket: Calendar.Component = days <= 31.5 ? .day : days <= 100 ? .weekOfYear : .month
         self.bucket = bucket
         var starts: [Date] = []
         var cursor = interval.start
@@ -186,22 +190,29 @@ struct AnalyticsReport {
         materialSpendingMinor = bought
         materialUse = uses.values.sorted { ($1.costMinor, $0.name) < ($0.costMinor, $1.name) }
 
+        var upkeep = 0
         for printer in records.printers {
             for record in printer.maintenance where inside(record.date) {
                 var use = printers[printer.id] ?? PrinterUse(id: printer.id, name: printer.name)
-                use.maintenanceMinor += money(record.costMinor, record.currencyCode)
+                let cost = money(record.costMinor, record.currencyCode)
+                use.maintenanceMinor += cost
+                upkeep += cost
                 printers[printer.id] = use
             }
         }
         printerUse = printers.values.sorted { ($1.hoursMicros, $0.name) < ($0.hoursMicros, $1.name) }
 
-        var other = 0
-        for expense in records.expenses where inside(expense.date) && !expense.isCoveredByJobCosts {
+        var other = 0, bills = 0
+        for expense in records.expenses where inside(expense.date) {
             let amount = money(expense.amountMinor, expense.currencyCode)
+            bills += amount
+            // Job costs already include these, so they do not lower profit twice.
+            guard !expense.isCoveredByJobCosts else { continue }
             other += amount
             add(expense.date) { $0.costMinor += amount }
         }
         otherExpensesMinor = other
+        paidOutMinor = bought + upkeep + bills
         points = buckets
 
         // Projects are judged over their whole life, because cost and payment often fall in different months.
@@ -222,6 +233,40 @@ struct AnalyticsReport {
             return total + money(max(0, quote.totals.beforeTaxMinor - received), quote.currencyCode)
         }
         leavesOutOtherCurrencies = skipped
+    }
+}
+
+/// The same length of time just before a period, to show whether things are getting better.
+@MainActor
+struct PeriodComparison {
+    let interval: DateInterval
+    /// One value per chart step, in the same order as the report's own steps.
+    let points: [AnalyticsReport.Point]
+    /// Totals up to the same moment, so half a month is never compared with a whole one.
+    let revenueMinor: Int
+    let costMinor: Int
+    /// True when the period is still running.
+    let isPartial: Bool
+    var profitMinor: Int { revenueMinor - costMinor }
+
+    init(
+        _ records: ReportRecords, before current: DateInterval, period: ReportPeriod, currencyCode: String,
+        now: Date = .now, calendar: Calendar = .current
+    ) {
+        let start = period == .custom
+            ? current.start.addingTimeInterval(-current.duration)
+            : period.step(current.start, by: -1, calendar: calendar)
+        interval = period.interval(containing: start, calendar: calendar) ?? DateInterval(start: start, end: current.start)
+        // Only money is needed here, so materials, printers and projects are left out.
+        let money = ReportRecords(runs: records.runs, revenue: records.revenue, expenses: records.expenses)
+        points = AnalyticsReport(money, interval: interval, currencyCode: currencyCode, now: now, calendar: calendar).points
+        isPartial = current.contains(now) && now < current.end
+        let end = isPartial ? min(start.addingTimeInterval(now.timeIntervalSince(current.start)), interval.end) : interval.end
+        let sameSpan = AnalyticsReport(
+            money, interval: DateInterval(start: start, end: max(start, end)), currencyCode: currencyCode, now: now, calendar: calendar
+        )
+        revenueMinor = sameSpan.revenueMinor
+        costMinor = sameSpan.revenueMinor - sameSpan.profitMinor
     }
 }
 

@@ -21,25 +21,50 @@ final class InsightFlowTests: AppFlowTestCase {
         XCTAssertTrue(banner.waitForExistence(timeout: 60))
         capture("28-sample-dashboard")
 
-        openTab("More")
-        tapButton("more.analytics")
-        XCTAssertTrue(app.staticTexts["analytics.period"].waitForExistence(timeout: 10))
+        // The chart follows the chosen period and measure, and reads out one bar when touched.
         app.buttons["Year"].firstMatch.tap()
-        XCTAssertTrue(text("Revenue and costs").waitForExistence(timeout: 10))
-        capture("29-analytics-year")
+        let year = Calendar.current.component(.year, from: .now)
+        let period = app.staticTexts["analytics.period"]
+        XCTAssertTrue(period.waitForExistence(timeout: 10))
+        XCTAssertEqual(period.label, "\(year)")
+        app.buttons["Earlier"].firstMatch.tap()
+        XCTAssertEqual(period.label, "\(year - 1)")
+        app.buttons["Later"].firstMatch.tap()
+        tapButton("analytics.revenue")
+        XCTAssertTrue(app.buttons["analytics.revenue"].isSelected)
+        let chart = app.descendants(matching: .any)["dashboard.chart"].firstMatch
+        XCTAssertTrue(chart.exists)
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.6)).press(forDuration: 1)
+        capture("29-dashboard-year")
+        for (index, name) in ["Customers", "Materials", "Printers", "Projects"].enumerated() {
+            tapButton(name)
+            if index == 0 { capture("30-dashboard-breakdown") }
+        }
+        let project = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Drone mounts' AND label CONTAINS '$'")).firstMatch
+        XCTAssertTrue(project.waitForExistence(timeout: 5))
+        capture("30a-dashboard-lower")
         app.swipeUp()
-        capture("30-analytics-lower")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        capture("30b-dashboard-work")
+        app.swipeUp()
+        capture("30c-dashboard-stock")
 
+        // The look-up works on every iPhone, with or without Apple Intelligence.
+        openTab("More")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["more.quotes"].waitForExistence(timeout: 10))
+        capture("31-more-sample")
         tapButton("more.assistant")
-        XCTAssertTrue(text("What the assistant can see").waitForExistence(timeout: 10))
-        capture("31-ai-studio")
+        capture("32-ai-studio")
+        app.buttons["Who still owes me money?"].firstMatch.tap()
+        let answered = app.buttons["Which quotes are waiting for an answer?"].firstMatch
+        XCTAssertTrue(answered.waitForExistence(timeout: 60))
+        capture("33-ai-answer")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         // Leaving sample data shows the user's own, empty records again.
         tapButton("more.backup")
         tapButton("demo.end")
-        XCTAssertTrue(app.buttons["emptyState.action"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["dashboard.setup"].waitForExistence(timeout: 30))
         XCTAssertFalse(banner.exists)
         openTab("Inventory")
         XCTAssertTrue(text("No materials yet").waitForExistence(timeout: 10))

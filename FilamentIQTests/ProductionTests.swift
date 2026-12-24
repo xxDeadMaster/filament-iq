@@ -267,14 +267,32 @@ private final class Shop {
         #expect(job.estimatedCostMinor == 1330)
         #expect(job.materials.first?.plannedMicros == 250_000_000)
         #expect(material.remainingMicros == 1_000_000_000)
+        #expect(material.neededMicros == 250_000_000)
+        #expect(material.shortfallMicros == 0)
+        job.materials.first?.plannedMicros = 1_200_000_000
+        #expect(material.shortfallMicros == 200_000_000)
+        #expect(DashboardSummary(materials: [material], printers: [], currencyCode: "USD").shortForJobs.map(\.id) == [material.id])
+        job.materials.first?.plannedMicros = 250_000_000
 
         // Nothing is revenue until money arrives.
         #expect(ProjectSummary(project, currencyCode: "USD").receivedMinor == 0)
         _ = try shop.record(job)
         #expect(material.remainingMicros == 750_000_000)
 
+        #expect(material.neededMicros == 0, "Finished pieces need no more material")
+
         try pay(quote, "10")
+        let invoice = QuoteDocument(quote: quote, settings: nil, kind: .invoice)
+        #expect(invoice.number == "INV-0001")
+        #expect(invoice.total.label == "Balance due")
+        #expect(invoice.total.value == DisplayFormat.money(minor: quote.balanceMinor, currencyCode: "USD"))
+        #expect(invoice.totals.contains { $0.label.hasPrefix("Paid") && $0.value.contains("10") })
+        let pages = try #require(PDFDocument(data: PDFService.data(for: invoice)))
+        let words = pages.page(at: 0)?.string ?? ""
+        for expected in ["INVOICE", "INV-0001", "BILL TO", "Balance due"] { #expect(words.contains(expected), "\(expected) is missing") }
         try pay(quote)
+        #expect(QuoteDocument(quote: quote, settings: nil, kind: .invoice).total.label == "Paid in full")
+        #expect(QuoteDocument(quote: quote, settings: nil).total.label == "Total")
         #expect(quote.balanceMinor == 0)
         #expect(quote.revenue.reduce(0) { $0 + $1.taxMinor } == 219)
         let summary = ProjectSummary(project, currencyCode: "USD")
@@ -283,12 +301,16 @@ private final class Shop {
         #expect(summary.profitSoFarMinor == 1330)
 
         let dashboard = DashboardSummary(
-            materials: [material], printers: [], expenses: [], projects: [project], quotes: [quote],
-            runs: project.runs, revenue: quote.revenue, currencyCode: "USD"
+            materials: [material], printers: [], projects: [project], quotes: [quote], currencyCode: "USD"
         )
-        #expect(dashboard.revenueThisMonthMinor == 2660)
-        #expect(dashboard.productionThisMonthMinor == 1330)
-        #expect(dashboard.profitThisMonthMinor == 1330)
+        let month = try #require(ReportPeriod.month.interval(containing: .now))
+        let report = AnalyticsReport(
+            ReportRecords(materials: [material], projects: [project], quotes: [quote], runs: project.runs, revenue: quote.revenue),
+            interval: month, currencyCode: "USD"
+        )
+        #expect(report.revenueMinor == 2660)
+        #expect(report.productionCostMinor == 1330)
+        #expect(report.profitMinor == 1330)
         #expect(dashboard.openQuotes.isEmpty)
     }
 
@@ -381,11 +403,12 @@ private final class Shop {
             draft.isCoveredByJobCosts = covered
             try shop.money.save(draft.validated(currencyCode: "USD", locale: shop.us).get(), project: nil, to: nil, currencyCode: "USD")
         }
-        let summary = DashboardSummary(
-            materials: [], printers: [], expenses: try shop.context.fetch(FetchDescriptor<Expense>()), currencyCode: "USD"
+        let report = AnalyticsReport(
+            ReportRecords(expenses: try shop.context.fetch(FetchDescriptor<Expense>())),
+            interval: try #require(ReportPeriod.month.interval(containing: .now)), currencyCode: "USD"
         )
-        #expect(summary.spentThisMonthMinor == 8000)
-        #expect(summary.profitThisMonthMinor == -4000)
+        #expect(report.paidOutMinor == 8000)
+        #expect(report.profitMinor == -4000)
     }
 }
 

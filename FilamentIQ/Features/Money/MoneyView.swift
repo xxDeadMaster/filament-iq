@@ -8,6 +8,7 @@ struct MoneyView: View {
     }
 
     @Environment(\.modelContext) private var context
+    @Environment(\.business) private var business
     @Query(sort: \RevenueRecord.receivedAt, order: .reverse) private var payments: [RevenueRecord]
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
     @State private var showsExpenses = false
@@ -24,6 +25,7 @@ struct MoneyView: View {
                         Text("Expenses").tag(true)
                     }
                     .pickerStyle(.segmented)
+                    monthCard
                     if showsExpenses { expenseList } else { paymentList }
                 }
                 .padding(Spacing.l)
@@ -52,6 +54,26 @@ struct MoneyView: View {
             do { try MoneyService(context: context).delete(payment) } catch { failure = error.localizedDescription }
         }
         .failureAlert("That did not work", message: $failure)
+    }
+
+    @ViewBuilder
+    private var monthCard: some View {
+        func isNow(_ date: Date) -> Bool { Calendar.current.isDate(date, equalTo: .now, toGranularity: .month) }
+        let code = business.currencyCode
+        let received = payments.filter { isNow($0.receivedAt) && $0.currencyCode == code }
+        let spent = expenses.filter { isNow($0.date) && $0.currencyCode == code }
+        if !(showsExpenses ? expenses.isEmpty : payments.isEmpty) {
+            CardView {
+                MetricTile(
+                    label: showsExpenses ? "Expenses this month" : "Received this month",
+                    value: DisplayFormat.money(
+                        minor: showsExpenses ? spent.reduce(0) { $0 + $1.amountMinor } : received.reduce(0) { $0 + $1.amountBeforeTaxMinor + $1.taxMinor },
+                        currencyCode: code
+                    ),
+                    unit: showsExpenses ? "not counting stock and maintenance" : "tax included"
+                )
+            }
+        }
     }
 
     @ViewBuilder
@@ -106,7 +128,7 @@ struct MoneyView: View {
                     amount: DisplayFormat.money(minor: expense.amountMinor, currencyCode: expense.currencyCode)
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableStyle())
         }
     }
 }

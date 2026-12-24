@@ -22,10 +22,126 @@ struct CardView<Content: View>: View {
         VStack(alignment: .leading, spacing: Spacing.m) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.l)
-            .background(Palette.surface, in: .rect(cornerRadius: Radius.card))
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.card).strokeBorder(Palette.border, lineWidth: 1)
+            .cardBackground()
+    }
+}
+
+extension View {
+    func cardBackground() -> some View {
+        background(
+            LinearGradient(colors: [Palette.surfaceTop, Palette.surface], startPoint: .top, endPoint: .bottom),
+            in: .rect(cornerRadius: Radius.card)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.card).strokeBorder(Palette.border, lineWidth: 1)
+        }
+    }
+}
+
+/// Two tiles side by side, or one under the other when the text is very large.
+struct TileGrid<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let column = GridItem(.flexible(), spacing: Spacing.l, alignment: .topLeading)
+        LazyVGrid(columns: Array(repeating: column, count: typeSize.isAccessibilitySize ? 1 : 2), alignment: .leading, spacing: Spacing.l) {
+            content
+        }
+    }
+}
+
+/// A small colored square with a symbol, for lists of places to go.
+struct IconTile: View {
+    let symbol: String
+    let color: Color
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(color)
+            .frame(width: 36, height: 36)
+            .background(color.opacity(0.16), in: .rect(cornerRadius: 10))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Lines in one card, separated by thin rules. Each can lead somewhere.
+struct RowLabel<Leading: View>: View {
+    let title: String
+    var detail: String?
+    var value: String?
+    var tone: StatusBadge.Tone?
+    @ViewBuilder let leading: Leading
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            leading
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.body).foregroundStyle(Palette.textPrimary)
+                if let detail {
+                    Text(detail).font(.footnote).foregroundStyle(tone?.color ?? Palette.textSecondary)
+                }
             }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: Spacing.s)
+            if let value {
+                Text(value).font(.subheadline.monospacedDigit()).foregroundStyle(Palette.textSecondary)
+            }
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold)).foregroundStyle(Palette.textSecondary).accessibilityHidden(true)
+        }
+        .frame(minHeight: 44)
+        .contentShape(.rect)
+    }
+}
+
+/// A named amount with a bar that shows its share of the largest one.
+struct ShareRow: View {
+    let title: String
+    let value: String
+    var detail: String?
+    /// From 0 to 1.
+    let share: Double
+    var color: Color = ChartColor.costs
+    var leads = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                Text(title).foregroundStyle(Palette.textPrimary).multilineTextAlignment(.leading)
+                Spacer(minLength: Spacing.s)
+                Text(value).foregroundStyle(Palette.textPrimary).monospacedDigit()
+                if leads {
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.semibold)).foregroundStyle(Palette.textSecondary).accessibilityHidden(true)
+                }
+            }
+            .font(.subheadline)
+            Capsule().fill(Palette.field).frame(height: 6)
+                .overlay(alignment: .leading) {
+                    GeometryReader { space in
+                        Capsule().fill(color).frame(width: max(share > 0 ? 6 : 0, space.size.width * min(max(share, 0), 1)))
+                    }
+                }
+                .accessibilityHidden(true)
+            if let detail { Text(detail).font(.footnote.monospacedDigit()).foregroundStyle(Palette.textSecondary) }
+        }
+        .frame(minHeight: 44)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Shrinks a little under the finger, so a tap is felt before the next screen opens.
+struct PressableStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
+            .opacity(configuration.isPressed ? 0.75 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 
@@ -55,6 +171,7 @@ struct MetricTile: View {
                 .foregroundStyle(Palette.textPrimary)
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
+                .contentTransition(.numericText())
             if let unit {
                 Text(unit)
                     .font(.caption)
@@ -258,17 +375,22 @@ struct FormRow<Content: View>: View {
 
 /// A fact on a detail screen. Empty values are left out.
 struct DetailRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let label: String
     let value: String
 
     var body: some View {
         if !value.isEmpty {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
+            // Very large text needs the full width for each part.
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.m))
+            layout {
                 Text(label).foregroundStyle(Palette.textSecondary)
-                Spacer(minLength: Spacing.s)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: Spacing.s) }
                 Text(value)
                     .foregroundStyle(Palette.textPrimary)
-                    .multilineTextAlignment(.trailing)
+                    .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
             }
             .font(.subheadline)
             .accessibilityElement(children: .combine)

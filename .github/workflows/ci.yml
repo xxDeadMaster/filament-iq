@@ -41,7 +41,7 @@ jobs:
     name: iPhone app (${{ matrix.shard }})
     needs: core
     if: github.ref != 'refs/heads/main'
-    runs-on: macos-26
+    runs-on: ${{ matrix.machine || 'macos-26' }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -55,6 +55,13 @@ jobs:
             tests: -only-testing:FilamentIQUITests/FoundationFlowTests -only-testing:FilamentIQUITests/RecordsFlowTests
           - shard: sales
             tests: -only-testing:FilamentIQUITests/SalesFlowTests
+          - shard: access
+            tests: -only-testing:FilamentIQUITests/AccessFlowTests
+          # The oldest version the app supports.
+          - shard: ios18
+            machine: macos-15
+            ios: "18"
+            tests: -only-testing:FilamentIQTests -only-testing:FilamentIQUITests/InsightFlowTests
     steps:
       - uses: actions/checkout@v4
       - name: Build and test in the simulator
@@ -70,7 +77,7 @@ jobs:
             bash .github/scripts/build-ipa.sh
           fi
           xcrun simctl list devices available --json > /tmp/devices.json
-          DEVICE=$(python3 .github/scripts/pick-simulator.py < /tmp/devices.json 2> results/device.txt)
+          DEVICE=$(python3 .github/scripts/pick-simulator.py ${{ matrix.ios }} < /tmp/devices.json 2> results/device.txt)
           cat results/device.txt
           xcodebuild test \
             -project FilamentIQ.xcodeproj \

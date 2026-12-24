@@ -3,9 +3,9 @@ import XCTest
 final class FoundationFlowTests: AppFlowTestCase {
     func testSettingsSurviveRestart() throws {
         launch(reset: true)
-        XCTAssertTrue(app.buttons["emptyState.action"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["dashboard.setup"].waitForExistence(timeout: 30))
         capture("01-dashboard-new-user")
-        app.buttons["emptyState.action"].tap()
+        app.buttons["dashboard.setup"].tap()
 
         XCTAssertTrue(app.textFields["settings.businessName"].waitForExistence(timeout: 10))
         // Saving without a name must explain the problem instead of saving.
@@ -13,17 +13,24 @@ final class FoundationFlowTests: AppFlowTestCase {
         XCTAssertTrue(app.staticTexts["Enter your business name."].waitForExistence(timeout: 5))
 
         fill("settings.businessName", "Test Prints")
+        capture("02-settings-business")
+        save()
+
+        openTab("More")
+        capture("02a-more-new-user")
+        tapButton("more.settings")
+        capture("02b-settings")
+        tapButton("settings.page.rates")
         fill("settings.electricityRate", "0.1534")
         fill("settings.laborRate", "25")
         fill("settings.printerRate", "0.75")
         fill("settings.markup", "30")
+        capture("02c-settings-rates")
+        save()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tapButton("settings.page.quotes")
         fill("settings.taxRate", "8.25")
-        capture("02-settings")
-
-        let save = app.buttons["settings.save"]
-        save.tap()
-        let saved = expectation(for: NSPredicate(format: "label == 'Saved'"), evaluatedWith: save)
-        wait(for: [saved], timeout: 10)
+        save()
 
         app.terminate()
         launch(reset: false)
@@ -33,8 +40,15 @@ final class FoundationFlowTests: AppFlowTestCase {
 
         openTab("More")
         tapButton("more.settings")
+        tapButton("settings.page.rates")
         let rate = app.textFields["settings.electricityRate"]
         XCTAssertTrue(rate.waitForExistence(timeout: 10))
         XCTAssertEqual(rate.value as? String, "0.1534")
+    }
+
+    private func save() {
+        let button = app.buttons["settings.save"]
+        button.tap()
+        wait(for: [expectation(for: NSPredicate(format: "label == 'Saved'"), evaluatedWith: button)], timeout: 10)
     }
 }

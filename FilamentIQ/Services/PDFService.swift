@@ -2,10 +2,13 @@ import CoreText
 import FilamentIQCore
 import UIKit
 
-/// Everything printed on a quote, already formatted.
+/// Everything printed on a quote or invoice, already formatted.
 struct QuoteDocument {
+    enum Kind: String { case quote = "Quote", invoice = "Invoice" }
+
     struct Line { var title, details, quantity, unitPrice, discount, total: String }
 
+    var kind = Kind.quote
     var businessName = ""
     var businessLines: [String] = []
     var logo: Data?
@@ -22,17 +25,25 @@ struct QuoteDocument {
 
 @MainActor
 extension QuoteDocument {
-    init(quote: Quote, settings: BusinessSettings?) {
+    /// An invoice uses the number of its quote, so the two can always be matched.
+    init(quote: Quote, settings: BusinessSettings?, kind: Kind = .quote, now: Date = .now) {
         func money(_ minor: Int) -> String { DisplayFormat.money(minor: minor, currencyCode: quote.currencyCode) }
         let sums = quote.totals
         businessName = settings?.businessName ?? ""
         businessLines = [settings?.address, settings?.email, settings?.phone]
             .compactMap { $0 }.flatMap { $0.split(separator: "\n").map(String.init) }.filter { !$0.isEmpty }
         logo = settings?.logo
-        number = quote.number
+        self.kind = kind
         title = quote.title
-        dates = [("Date", DisplayFormat.date(quote.issueDate))]
-        if let end = quote.expirationDate { dates.append(("Valid until", DisplayFormat.date(end))) }
+        switch kind {
+        case .quote:
+            number = quote.number
+            dates = [("Date", DisplayFormat.date(quote.issueDate))]
+            if let end = quote.expirationDate { dates.append(("Valid until", DisplayFormat.date(end))) }
+        case .invoice:
+            number = quote.invoiceNumber
+            dates = [("Date", DisplayFormat.date(now)), ("Quote", quote.number)]
+        }
         if let customer = quote.customer {
             customerLines = ([customer.name, customer.businessName] + customer.address.split(separator: "\n").map(String.init)
                 + [customer.email, customer.phone]).filter { !$0.isEmpty }
@@ -52,12 +63,23 @@ extension QuoteDocument {
             totals.append(("\(name) (\(DisplayFormat.percent(micros: quote.taxRateMicros)))", money(sums.taxMinor)))
         }
         total = ("Total", money(sums.totalMinor))
+        if kind == .invoice {
+            totals.append(("Total", money(sums.totalMinor)))
+            for payment in quote.revenue.sorted(by: { $0.receivedAt < $1.receivedAt }) {
+                totals.append(("Paid \(DisplayFormat.date(payment.receivedAt))", "−" + money(payment.amountBeforeTaxMinor + payment.taxMinor)))
+            }
+            total = quote.balanceMinor > 0 ? ("Balance due", money(quote.balanceMinor)) : ("Paid in full", money(0))
+        }
         notes = quote.notes
         terms = quote.terms
     }
 }
 
-/// Draws quotes as PDF pages. Long text and long item lists continue on further pages.
+extension Quote {
+    var invoiceNumber: String { number.hasPrefix("Q-") ? "INV-" + number.dropFirst(2) : "INV-" + number }
+}
+
+/// Draws quotes and invoices as PDF pages. Long text and long item lists continue on further pages.
 enum PDFService {
     static func pageSize(region: String? = Locale.current.region?.identifier) -> CGSize {
         let letterRegions: Set<String> = ["US", "CA", "MX", "PH", "CL", "CO", "PR"]
@@ -70,7 +92,7 @@ enum PDFService {
         for _ in 0..<2 {
             let format = UIGraphicsPDFRendererFormat()
             format.documentInfo = [
-                kCGPDFContextTitle as String: "Quote \(document.number)",
+                kCGPDFContextTitle as String: "\(document.kind.rawValue) \(document.number)",
                 kCGPDFContextCreator as String: document.businessName.isEmpty ? "Filament IQ" : document.businessName
             ]
             let renderer = UIGraphicsPDFRenderer(bounds: CGRect(origin: .zero, size: pageSize), format: format)
@@ -91,7 +113,7 @@ enum PDFService {
         let folder = URL.temporaryDirectory.appending(path: "Quotes", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let safe = document.number.filter { $0.isLetter || $0.isNumber || $0 == "-" }
-        let url = folder.appending(path: "Quote \(safe).pdf")
+        let url = folder.appending(path: "\(document.kind.rawValue) \(safe).pdf")
         try data(for: document).write(to: url, options: .atomic)
         return url
     }
@@ -140,7 +162,7 @@ private struct QuotePainter {
         context.beginPage()
         page += 1
         y = margin
-        text("Quote \(document.number)", x: margin, at: size.height - margin, font: small, color: quiet)
+        text("\(document.kind.rawValue) \(document.number)", x: margin, at: size.height - margin, font: small, color: quiet)
         textRight("Page \(page) of \(pageCount)", right: right, at: size.height - margin, font: small, color: quiet)
     }
 
@@ -164,7 +186,7 @@ private struct QuotePainter {
 
         var rightY = margin
         let heading = UIFont.systemFont(ofSize: 24, weight: .bold)
-        textRight("QUOTE", right: right, at: rightY, font: heading, color: accent)
+        textRight(document.kind.rawValue.uppercased(), right: right, at: rightY, font: heading, color: accent)
         rightY += 32
         textRight(document.number, right: right, at: rightY, font: bold, color: ink)
         rightY += 16
@@ -175,7 +197,7 @@ private struct QuotePainter {
         y = max(leftY, rightY) + 20
 
         if !document.customerLines.isEmpty {
-            text("PREPARED FOR", x: margin, at: y, font: small, color: quiet)
+            text(document.kind == .invoice ? "BILL TO" : "PREPARED FOR", x: margin, at: y, font: small, color: quiet)
             y += 13
             for (index, line) in document.customerLines.enumerated() {
                 for part in wrap(line, index == 0 ? bold : body, right - margin) {

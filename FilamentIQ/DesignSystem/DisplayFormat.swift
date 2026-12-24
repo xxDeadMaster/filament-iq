@@ -60,6 +60,8 @@ enum DisplayFormat {
         date.formatted(date: .abbreviated, time: .omitted)
     }
 
+    static func month(_ date: Date) -> String { date.formatted(.dateTime.month(.wide).year()) }
+
     private static let gramsPerPound = Decimal(45_359_237) / 100_000
     private static let millilitersPerFluidOunce = Decimal(295_735_295_625) / 10_000_000_000
     private static let metersPerFoot = Decimal(3048) / 10_000

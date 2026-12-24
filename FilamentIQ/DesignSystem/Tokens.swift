@@ -5,13 +5,28 @@ enum Palette {
     static let background = Color(hex: 0x0B1020)
     static let backgroundTop = Color(hex: 0x121A33)
     static let surface = Color(hex: 0x141B2E)
+    static let surfaceTop = Color(hex: 0x1A2340)
     static let field = Color(hex: 0x0E1526)
-    static let border = Color(hex: 0x2A3550)
-    static let textPrimary = Color(hex: 0xF2F5FB)
-    static let textSecondary = Color(hex: 0xA3AEC4)
+    static let border = adaptive(0x2A3550, highContrast: 0x7C8AAB)
+    static let textPrimary = adaptive(0xF2F5FB, highContrast: 0xFFFFFF)
+    static let textSecondary = adaptive(0xA3AEC4, highContrast: 0xD5DCEA)
     static let good = Color(hex: 0x34D399)
     static let warning = Color(hex: 0xFBBF24)
     static let critical = Color(hex: 0xF87171)
+
+    /// Stronger when Increase Contrast is on in the iPhone's Accessibility settings.
+    private static func adaptive(_ normal: UInt32, highContrast: UInt32) -> Color {
+        Color(uiColor: UIColor { $0.accessibilityContrast == .high ? UIColor(Color(hex: highContrast)) : UIColor(Color(hex: normal)) })
+    }
+}
+
+/// Chart colors that stay apart for color-blind readers. Each measure always keeps its own.
+enum ChartColor {
+    static let profit = Color(hex: 0xE0822E)
+    static let revenue = Color(hex: 0x0FA5BF)
+    static let costs = Color(hex: 0x8B6CF0)
+    /// The period before, drawn behind.
+    static let before = Color(hex: 0x3D4A6B)
 }
 
 struct AccentColors: Equatable {

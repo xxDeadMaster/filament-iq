@@ -35,7 +35,7 @@ struct InventoryView: View {
                         }
                         ForEach(shown) { material in
                             NavigationLink(value: material) { MaterialRow(material: material) }
-                                .buttonStyle(.plain)
+                                .buttonStyle(PressableStyle())
                         }
                     }
                     .padding(Spacing.l)
@@ -112,7 +112,11 @@ private struct MaterialRow: View {
                     Text(material.displayName).font(.headline).foregroundStyle(Palette.textPrimary)
                     Text("\(material.typeName) · \(material.colorName)")
                         .font(.subheadline).foregroundStyle(Palette.textSecondary)
-                    if material.isLowOnStock { StatusBadge(text: "Low stock", tone: .warning) }
+                    if material.shortfallMicros > 0 {
+                        StatusBadge(text: "Short for open jobs", tone: .critical)
+                    } else if material.isLowOnStock {
+                        StatusBadge(text: "Low stock", tone: .warning)
+                    }
                 }
                 Spacer(minLength: Spacing.s)
                 Text(DisplayFormat.quantity(micros: material.remainingMicros, material.technology, business.measurement))

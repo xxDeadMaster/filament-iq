@@ -15,28 +15,23 @@ struct DashboardSummary {
     let resinMicros: Int
     let inventoryValueMinor: Int
     let valueByType: [TypeValue]
-    let spentThisMonthMinor: Int
-    /// Payments received this month, before tax.
-    let revenueThisMonthMinor: Int
-    /// Cost of prints finished this month, including failed ones.
-    let productionThisMonthMinor: Int
-    /// Expenses this month that job costs do not already include.
-    let overheadThisMonthMinor: Int
     let activeProjects: [Project]
     let activeJobCount: Int
     let openQuotes: [Quote]
     let openQuotesMinor: Int
     let lowStock: [Material]
     let maintenanceDue: [(printer: Printer, record: PrinterMaintenance, status: MaintenanceStatus)]
-    var profitThisMonthMinor: Int { revenueThisMonthMinor - productionThisMonthMinor - overheadThisMonthMinor }
+    /// Materials with too little left for the jobs already planned.
+    let shortForJobs: [Material]
+    /// Not low yet, but gone within ten days at the recent pace.
+    let runningOut: [(material: Material, days: Int)]
 
     /// True when some records use another currency and were left out of the totals.
     let leavesOutOtherCurrencies: Bool
 
     init(
-        materials: [Material], printers: [Printer], expenses: [Expense],
-        projects: [Project] = [], quotes: [Quote] = [], runs: [PrintRun] = [], revenue: [RevenueRecord] = [],
-        currencyCode: String, now: Date = .now, calendar: Calendar = .current
+        materials: [Material], printers: [Printer], projects: [Project] = [], quotes: [Quote] = [],
+        currencyCode: String, now: Date = .now
     ) {
         let stocked = materials.filter { !$0.isArchived }
         let active = printers.filter { !$0.isArchived }
@@ -62,27 +57,6 @@ struct DashboardSummary {
             .sorted { ($1.valueMinor, $0.name) < ($0.valueMinor, $1.name) }
         inventoryValueMinor = byType.values.reduce(0, +)
 
-        // Archived records still count here: the money was spent.
-        var spent = 0
-        func isThisMonth(_ date: Date) -> Bool { calendar.isDate(date, equalTo: now, toGranularity: .month) }
-        for purchase in materials.flatMap(\.purchases) where isThisMonth(purchase.purchaseDate) {
-            spent += inCurrency(purchase.priceMinor, purchase.currencyCode)
-        }
-        for record in printers.flatMap(\.maintenance) where isThisMonth(record.date) {
-            spent += inCurrency(record.costMinor, record.currencyCode)
-        }
-        var overhead = 0
-        for expense in expenses where isThisMonth(expense.date) {
-            let amount = inCurrency(expense.amountMinor, expense.currencyCode)
-            spent += amount
-            if !expense.isCoveredByJobCosts { overhead += amount }
-        }
-        overheadThisMonthMinor = overhead
-        revenueThisMonthMinor = revenue.filter { isThisMonth($0.receivedAt) }
-            .reduce(0) { $0 + inCurrency($1.amountBeforeTaxMinor, $1.currencyCode) }
-        productionThisMonthMinor = runs.filter { isThisMonth($0.finishedAt) }
-            .reduce(0) { $0 + inCurrency($1.actualCostMinor, $1.currencyCode) }
-
         let running = projects.filter(\.isActive).sorted {
             ($0.dueDate ?? .distantFuture, $0.name) < ($1.dueDate ?? .distantFuture, $1.name)
         }
@@ -91,9 +65,17 @@ struct DashboardSummary {
         let open = quotes.filter { $0.displayStatus(now: now) == .sent }
         openQuotes = open
         openQuotesMinor = open.reduce(0) { $0 + inCurrency($1.totals.totalMinor, $1.currencyCode) }
-        spentThisMonthMinor = spent
 
-        lowStock = stocked.filter(\.isLowOnStock).sorted { $0.displayName < $1.displayName }
+        let short = stocked.filter { $0.shortfallMicros > 0 }.sorted { $0.displayName < $1.displayName }
+        shortForJobs = short
+        // Each material is listed once, with its most serious problem.
+        lowStock = stocked.filter { material in material.isLowOnStock && !short.contains { $0.id == material.id } }
+            .sorted { $0.displayName < $1.displayName }
+        runningOut = stocked.compactMap { material in
+            guard material.shortfallMicros == 0, !material.isLowOnStock, let days = material.daysLeft(now: now), days <= 10 else { return nil }
+            return (material: material, days: days)
+        }
+        .sorted { $0.days < $1.days }
         maintenanceDue = active
             .flatMap { printer in
                 printer.upcomingMaintenance(now: now).map { (printer: printer, record: $0.record, status: $0.status) }

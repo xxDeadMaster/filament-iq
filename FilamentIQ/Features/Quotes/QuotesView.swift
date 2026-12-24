@@ -34,13 +34,13 @@ struct QuotesView: View {
                         if shown.isEmpty { Text("Nothing in this list.").foregroundStyle(Palette.textSecondary) }
                     }
                     ForEach(shown) { quote in
-                        NavigationLink(value: quote) { QuoteCard(quote: quote) }.buttonStyle(.plain)
+                        NavigationLink(value: quote) { QuoteCard(quote: quote) }.buttonStyle(PressableStyle())
                     }
                 }
                 .padding(Spacing.l)
             }
         }
-        .navigationTitle("Quotes")
+        .navigationTitle("Quotes and invoices")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Number, title or customer")
         .toolbar {
@@ -86,13 +86,14 @@ extension QuoteDisplayStatus {
 
 struct QuoteDetailView: View {
     private enum Sheet: Identifiable {
-        case edit, payment, preview, open(Quote)
+        case edit, payment, preview, invoice, open(Quote)
 
         var id: String {
             switch self {
             case .edit: "edit"
             case .payment: "payment"
             case .preview: "preview"
+            case .invoice: "invoice"
             case .open(let quote): quote.id.uuidString
             }
         }
@@ -143,7 +144,8 @@ struct QuoteDetailView: View {
             switch sheet {
             case .edit: QuoteEditor(quote: quote)
             case .payment: PaymentEditor(quote: quote, project: quote.project)
-            case .preview: QuotePreview(quote: quote)
+            case .preview: QuotePreview(quote: quote, kind: .quote)
+            case .invoice: QuotePreview(quote: quote, kind: .invoice)
             case .open(let copy): QuoteEditor(quote: copy)
             }
         }
@@ -198,7 +200,7 @@ struct QuoteDetailView: View {
             }
             DetailRow(label: "Date", value: DisplayFormat.date(quote.issueDate))
             DetailRow(label: "Valid until", value: quote.expirationDate.map(DisplayFormat.date) ?? "No end date")
-            Button("View and share PDF") { sheet = .preview }
+            Button("View and share quote") { sheet = .preview }
                 .buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("quote.pdf")
         }
     }
@@ -215,7 +217,7 @@ struct QuoteDetailView: View {
                 .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("quote.accept")
         case .accepted:
             if let project = quote.project {
-                NavigationLink(value: project) { ProjectCard(project: project) }.buttonStyle(.plain)
+                NavigationLink(value: project) { ProjectCard(project: project) }.buttonStyle(PressableStyle())
             } else {
                 Button("Start project") { startProject() }
                     .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("quote.accept")
@@ -261,7 +263,7 @@ struct QuoteDetailView: View {
 
     private func paymentsCard(_ totals: QuoteTotals) -> some View {
         CardView {
-            SectionTitle(text: "Payments")
+            SectionTitle(text: "Invoice and payments")
             ForEach(quote.revenue.sorted { $0.receivedAt > $1.receivedAt }) { payment in
                 HStack {
                     Text([DisplayFormat.date(payment.receivedAt), payment.notes].filter { !$0.isEmpty }.joined(separator: " · "))
@@ -273,6 +275,8 @@ struct QuoteDetailView: View {
                 }
                 .font(.subheadline.monospacedDigit())
             }
+            Button("View and share invoice") { sheet = .invoice }
+                .buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("quote.invoice")
             DetailRow(label: "Balance due", value: money(quote.balanceMinor)).accessibilityIdentifier("quote.balance")
             if quote.balanceMinor > 0 {
                 Button("Record payment") { sheet = .payment }
@@ -295,6 +299,7 @@ private struct QuotePreview: View {
     @Environment(\.accent) private var accent
     @Query private var settings: [BusinessSettings]
     let quote: Quote
+    let kind: QuoteDocument.Kind
     @State private var file: URL?
     @State private var failure: String?
 
@@ -309,7 +314,7 @@ private struct QuotePreview: View {
                     ScreenBackground { ProgressView() }
                 }
             }
-            .navigationTitle("Quote \(quote.number)")
+            .navigationTitle("\(kind.rawValue) \(kind == .invoice ? quote.invoiceNumber : quote.number)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
@@ -321,7 +326,7 @@ private struct QuotePreview: View {
         .tint(accent.foreground)
         .task {
             do {
-                file = try PDFService.file(for: QuoteDocument(quote: quote, settings: settings.first))
+                file = try PDFService.file(for: QuoteDocument(quote: quote, settings: settings.first, kind: kind))
             } catch {
                 failure = "The PDF could not be made: \(error.localizedDescription)"
             }
