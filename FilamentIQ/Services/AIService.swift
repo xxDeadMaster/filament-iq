@@ -28,10 +28,20 @@ struct AIExchange: Equatable, Identifiable {
     var failed = false
 }
 
-enum AIProviderError: LocalizedError {
+enum AIProviderError: LocalizedError, Equatable {
     case unavailable
+    case tooLong
+    case declined
+    case modelFailed
 
-    var errorDescription: String? { "The assistant is not available right now." }
+    var errorDescription: String? {
+        switch self {
+        case .unavailable: "The assistant is not available right now."
+        case .tooLong: "That was too much text for the assistant. Ask a shorter question."
+        case .declined: "The assistant would not answer that. Try asking in another way."
+        case .modelFailed: "Apple Intelligence could not answer. It may still be downloading on this iPhone. Try again later."
+        }
+    }
 }
 
 /// Apple's model, which runs on the iPhone. It needs no account and no payment.
@@ -67,7 +77,18 @@ struct AppleOnDeviceProvider: AIProvider {
                 item.answer.map { "Earlier question: \(item.question)\nEarlier answer: \($0.prefix(400))" }
             }.joined(separator: "\n")
             let prompt = "FACTS FROM THE APP\n\(facts)\n\n\(recent)\n\nQUESTION\n\(question)"
-            return try await session.respond(to: prompt).content
+            do {
+                return try await session.respond(to: prompt).content
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch LanguageModelSession.GenerationError.exceededContextWindowSize {
+                throw AIProviderError.tooLong
+            } catch LanguageModelSession.GenerationError.guardrailViolation {
+                throw AIProviderError.declined
+            } catch {
+                // The system's own text for the rest is an error code.
+                throw AIProviderError.modelFailed
+            }
         }
         #endif
         throw AIProviderError.unavailable
@@ -108,14 +129,14 @@ enum AIService {
             lines.append(
                 "\(label): revenue \(money(report.revenueMinor)), production cost \(money(report.productionCostMinor)), "
                     + "other expenses \(money(report.otherExpensesMinor)), profit \(money(report.profitMinor)), "
-                    + "spent on material \(money(report.materialSpendingMinor)), \(report.runCount) prints, "
+                    + "spent on material \(money(report.materialSpendingMinor)), \(report.runCount) \(report.runCount == 1 ? "print" : "prints"), "
                     + "\(report.failedCount) failed costing \(money(report.failedCostMinor))."
             )
             if period == .year {
                 for item in report.projectProfit.prefix(6) { lines.append("Project \(clean(item.name)): profit so far \(money(item.amountMinor)).") }
                 for item in report.customerSpending.prefix(5) { lines.append("Customer \(clean(item.name)): paid \(money(item.amountMinor)).") }
                 for item in report.printerUse.prefix(5) {
-                    lines.append("Printer \(clean(item.name)): \(item.prints) prints, \(item.failed) failed, \(DisplayFormat.hours(micros: item.hoursMicros)).")
+                    lines.append("Printer \(clean(item.name)): \(item.prints) \(item.prints == 1 ? "print" : "prints"), \(item.failed) failed, \(DisplayFormat.hours(micros: item.hoursMicros)).")
                 }
                 lines.append("Stock is worth \(money(report.inventoryValueMinor)).")
                 lines.append("Quotes waiting for an answer: \(money(report.openQuotesMinor)). This is not revenue.")
