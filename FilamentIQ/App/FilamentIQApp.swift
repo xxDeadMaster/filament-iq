@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct FilamentIQApp: App {
     @State private var launch = AppLaunch()
+    @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
@@ -12,6 +13,13 @@ struct FilamentIQApp: App {
                 case .ready(let container):
                     RootView()
                         .modelContainer(container)
+                        // A restored or sample database starts with fresh screens.
+                        .id(ObjectIdentifier(container))
+                        .environment(launch)
+                        .task(id: phase) {
+                            // Reminders follow the records each time the app is opened or left.
+                            if phase != .inactive { await launch.updateReminders() }
+                        }
                 case .failed(let message):
                     DatabaseErrorView(message: message) { launch.open() }
                 }
@@ -21,7 +29,8 @@ struct FilamentIQApp: App {
     }
 }
 
-/// Opens the database. A failure is shown to the user and never deletes data.
+/// Opens the database and switches between the user's records, a restored backup and sample
+/// data. A failure is shown to the user and never deletes data.
 @MainActor
 @Observable
 final class AppLaunch {
@@ -30,43 +39,94 @@ final class AppLaunch {
         case failed(String)
     }
 
-    private(set) var state: State
+    private(set) var state = State.failed("")
+    private(set) var library = StoreLibrary.State()
+    private(set) var lastBackup: Date?
+    private let stores: StoreLibrary
+    private static let lastBackupKey = "backup.last"
 
     init() {
-        state = Self.load()
+        stores = StoreLibrary(root: Self.root())
+        lastBackup = Self.isUITesting ? nil : UserDefaults.standard.object(forKey: Self.lastBackupKey) as? Date
+        NotificationService.shared.start()
+        open()
     }
 
     func open() {
-        state = Self.load()
-    }
-
-    private static func load() -> State {
         do {
-            let container = try AppDatabase.makeContainer(at: .file(try storeURL()))
+            library = try stores.state()
+            let container = try AppDatabase.makeContainer(at: .file(try stores.activeStoreURL()))
             // Changes are saved by services, all together or not at all.
             container.mainContext.autosaveEnabled = false
             _ = try SettingsService(context: container.mainContext).current()
             try MaterialProfileService(context: container.mainContext).addBuiltInTypes()
-            return .ready(container)
+            state = .ready(container)
         } catch {
-            return .failed(error.localizedDescription)
+            state = .failed(error.localizedDescription)
         }
     }
 
-    /// Interface tests use a separate folder, so they can never touch real records.
-    private static func storeURL() throws -> URL {
-        #if DEBUG
-        let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("-uiTesting") {
-            let url = AppDatabase.storeURL(folder: "UITestDatabase")
-            let folder = url.deletingLastPathComponent()
-            if arguments.contains("-resetTestStore"), FileManager.default.fileExists(atPath: folder.path) {
-                try FileManager.default.removeItem(at: folder)
-            }
-            return url
+    func restore(_ data: Data) throws {
+        try BackupService.restore(data, library: stores)
+        open()
+    }
+
+    func swapWithPrevious() throws {
+        try stores.swapWithPrevious()
+        open()
+    }
+
+    func startDemo() throws {
+        // Left over from a start that was interrupted.
+        stores.removeFolder(StoreLibrary.demoFolder)
+        do {
+            let container = try AppDatabase.makeContainer(at: .file(stores.storeURL(inFolder: StoreLibrary.demoFolder)))
+            container.mainContext.autosaveEnabled = false
+            try DemoData.fill(container.mainContext)
+            try stores.setDemo(true)
+        } catch {
+            stores.removeFolder(StoreLibrary.demoFolder)
+            throw error
         }
+        open()
+    }
+
+    func endDemo() throws {
+        try stores.setDemo(false)
+        open()
+    }
+
+    func markBackedUp() {
+        lastBackup = .now
+        if !Self.isUITesting { UserDefaults.standard.set(lastBackup, forKey: Self.lastBackupKey) }
+    }
+
+    func updateReminders() async {
+        guard case .ready(let container) = state else { return }
+        // Sample printers and quotes must not send reminders.
+        if library.isDemo {
+            NotificationService.shared.cancelAll()
+        } else {
+            await NotificationService.shared.sync(container.mainContext)
+        }
+    }
+
+    private static var isUITesting: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-uiTesting")
+        #else
+        false
         #endif
-        return AppDatabase.storeURL()
+    }
+
+    /// Interface tests use a separate folder, so they can never touch real records.
+    private static func root() -> URL {
+        guard isUITesting else { return .applicationSupportDirectory }
+        let root = URL.applicationSupportDirectory.appending(path: "UITest", directoryHint: .isDirectory)
+        if ProcessInfo.processInfo.arguments.contains("-resetTestStore") {
+            try? FileManager.default.removeItem(at: root)
+        }
+        return root
     }
 }
 

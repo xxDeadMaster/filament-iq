@@ -30,10 +30,7 @@ final class RecordsFlowTests: AppFlowTestCase {
         fill("use.amount", "1200")
         app.buttons["editor.save"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["That is more than this spool or bottle has left."].waitForExistence(timeout: 5))
-        let amount = app.textFields["use.amount"]
-        amount.tap()
-        amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "250")
-        closeKeyboard()
+        replace("use.amount", "250")
         app.buttons["editor.save"].firstMatch.tap()
 
         XCTAssertTrue(text(containing: "750 g of 1 kg").waitForExistence(timeout: 10))

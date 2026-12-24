@@ -8,16 +8,19 @@ struct MaterialEditor: View {
     @Query(sort: \MaterialProfile.createdAt) private var profiles: [MaterialProfile]
 
     let material: Material?
+    private let prefill: LabelPrefill?
     @State private var draft: MaterialDraft
     @State private var original: MaterialDraft
-    @State private var stock = PurchaseDraft()
+    @State private var stock: PurchaseDraft
     @State private var hasStock = true
     @State private var errors: [MaterialDraft.Field: String] = [:]
     @State private var stockErrors: [PurchaseDraft.Field: String] = [:]
 
-    init(material: Material?) {
+    init(material: Material?, prefill: LabelPrefill? = nil) {
         self.material = material
-        let start = material.map { MaterialDraft(material: $0) } ?? MaterialDraft()
+        self.prefill = prefill
+        let start = material.map { MaterialDraft(material: $0) } ?? prefill?.draft ?? MaterialDraft()
+        _stock = State(initialValue: prefill?.stock ?? PurchaseDraft())
         _draft = State(initialValue: start)
         _original = State(initialValue: start)
     }
@@ -25,9 +28,10 @@ struct MaterialEditor: View {
     var body: some View {
         EditorSheet(
             title: material == nil ? "Add material" : "Edit material",
-            hasChanges: draft != original || (material == nil && stock != PurchaseDraft()),
+            hasChanges: draft != original || prefill != nil || (material == nil && stock != PurchaseDraft()),
             onSave: save
         ) {
+            if let prefill { labelCard(prefill) }
             productCard
             if material == nil { stockCard }
             propertiesCard
@@ -36,6 +40,14 @@ struct MaterialEditor: View {
                 PhotoField(label: "Photo", data: $draft.photo)
                 InputField(label: "Notes", text: $draft.notes, isMultiline: true, identifier: "material.notes")
             }
+        }
+    }
+
+    private func labelCard(_ prefill: LabelPrefill) -> some View {
+        CardView {
+            SectionTitle(text: "Read from the label")
+            Text("Check each value below. Anything not found was left empty.").font(.footnote).foregroundStyle(Palette.textSecondary)
+            ForEach(prefill.findings) { FindingRow(finding: $0) }
         }
     }
 

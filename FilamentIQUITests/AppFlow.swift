@@ -23,6 +23,18 @@ class AppFlowTestCase: XCTestCase {
         closeKeyboard()
     }
 
+    /// Clears a field first. Tapping can put the cursor anywhere in the text that is there.
+    func replace(_ identifier: String, _ text: String) {
+        let field = app.textFields[identifier].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "\(identifier) is missing")
+        scroll(to: field)
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        let old = field.value as? String ?? ""
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count) + text)
+        XCTAssertEqual(field.value as? String, text)
+        closeKeyboard()
+    }
+
     func tapButton(_ identifier: String) {
         let button = app.buttons[identifier].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 10), "\(identifier) is missing")

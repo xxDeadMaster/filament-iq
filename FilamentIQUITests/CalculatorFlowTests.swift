@@ -39,8 +39,10 @@ final class CalculatorFlowTests: AppFlowTestCase {
         capture("14-calculator-saved")
         saved.tap()
         XCTAssertTrue(price("$36.83"))
-        fill("calc.quantity", "0")
-        XCTAssertTrue(text("Fix the fields marked in red").waitForExistence(timeout: 5) || price("$36.80"))
+        replace("calc.quantity", "10")
+        XCTAssertTrue(price("$36.80"))
+        replace("calc.quantity", "0")
+        XCTAssertTrue(text("Fix the fields marked in red").waitForExistence(timeout: 10))
         app.buttons["Cancel"].firstMatch.tap()
         app.buttons["Discard changes"].firstMatch.tap()
 

@@ -37,6 +37,9 @@ struct SettingsService {
         settings.taxRateMicros = values.taxRateMicros
         settings.quoteTerms = values.quoteTerms
         settings.quoteValidityDays = values.quoteValidityDays
+        settings.notifyLowStock = values.notifyLowStock
+        settings.notifyMaintenance = values.notifyMaintenance
+        settings.notifyQuoteExpiry = values.notifyQuoteExpiry
         settings.updatedAt = .now
         context.insert(ActivityEvent(
             kind: .settingsUpdated, message: "Business settings updated", relatedID: settings.id

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(\.modelContext) private var context
+    @Environment(AppLaunch.self) private var launch
     @Query private var allSettings: [BusinessSettings]
 
     @State private var draft = SettingsDraft()
@@ -11,6 +12,7 @@ struct SettingsView: View {
     @State private var errors: [SettingsDraft.Field: String] = [:]
     @State private var saveError: String?
     @State private var saveCount = 0
+    @State private var reminderProblem: String?
 
     var body: some View {
         ScreenBackground {
@@ -21,6 +23,7 @@ struct SettingsView: View {
                         ratesCard
                         pricingCard
                         quoteCard
+                        remindersCard
                         appearanceCard
                     }
                     .padding(Spacing.l)
@@ -36,6 +39,7 @@ struct SettingsView: View {
         .onChange(of: draft) { errors = [:] }
         .sensoryFeedback(.success, trigger: saveCount)
         .failureAlert("Settings were not saved", message: $saveError)
+        .failureAlert("Reminders are off", message: $reminderProblem)
     }
 
     private var businessCard: some View {
@@ -95,6 +99,17 @@ struct SettingsView: View {
         }
     }
 
+    private var remindersCard: some View {
+        CardView {
+            SectionTitle(text: "Reminders")
+            Toggle("Low stock", isOn: $draft.notifyLowStock)
+            Toggle("Printer maintenance", isOn: $draft.notifyMaintenance)
+            Toggle("Quotes about to expire", isOn: $draft.notifyQuoteExpiry)
+            Text("Sent at 9 in the morning. They are updated each time you use the app.").font(.footnote)
+        }
+        .font(.subheadline).foregroundStyle(Palette.textSecondary)
+    }
+
     private var appearanceCard: some View {
         CardView {
             SectionTitle(text: "Appearance")
@@ -148,6 +163,13 @@ struct SettingsView: View {
                 draft = savedDraft
                 errors = [:]
                 saveCount += 1
+                Task {
+                    if values.notifyLowStock || values.notifyMaintenance || values.notifyQuoteExpiry,
+                       !(await NotificationService.shared.requestPermission()) {
+                        reminderProblem = "Your choices are saved, but iOS is blocking notifications. Turn them on in the Settings app under Filament IQ."
+                    }
+                    await launch.updateReminders()
+                }
             } catch {
                 saveError = error.localizedDescription
             }

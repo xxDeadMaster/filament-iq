@@ -29,6 +29,7 @@ struct SettingsDraft: Equatable {
         var taxRateMicros: Int
         var quoteTerms: String
         var quoteValidityDays: Int
+        var notifyLowStock, notifyMaintenance, notifyQuoteExpiry: Bool
     }
 
     static let supportedCurrencies = [
@@ -55,6 +56,9 @@ struct SettingsDraft: Equatable {
     var taxRate = ""
     var quoteTerms = ""
     var quoteValidity = "30"
+    var notifyLowStock = false
+    var notifyMaintenance = false
+    var notifyQuoteExpiry = false
 
     init() {}
 
@@ -76,6 +80,9 @@ struct SettingsDraft: Equatable {
         taxRate = FormText.micros(settings.taxRateMicros, multiplier: 100, locale: locale)
         quoteTerms = settings.quoteTerms
         quoteValidity = String(settings.quoteValidityDays)
+        notifyLowStock = settings.notifyLowStock
+        notifyMaintenance = settings.notifyMaintenance
+        notifyQuoteExpiry = settings.notifyQuoteExpiry
     }
 
     /// Returns checked values, or a message for each field that needs fixing.
@@ -101,7 +108,8 @@ struct SettingsDraft: Equatable {
             taxName: taxName.trimmed,
             taxRateMicros: check.percentMicros(taxRate, .taxRate, maximum: 100),
             quoteTerms: quoteTerms.trimmed,
-            quoteValidityDays: check.wholeNumber(quoteValidity, .quoteValidity, range: 1...365)
+            quoteValidityDays: check.wholeNumber(quoteValidity, .quoteValidity, range: 1...365),
+            notifyLowStock: notifyLowStock, notifyMaintenance: notifyMaintenance, notifyQuoteExpiry: notifyQuoteExpiry
         )
         return check.messages.isEmpty ? .success(values) : .failure(FieldErrors(messages: check.messages))
     }
