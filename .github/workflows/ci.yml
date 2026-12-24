@@ -18,7 +18,7 @@ jobs:
   build:
     name: Quick build
     if: github.ref != 'refs/heads/main'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -47,6 +47,8 @@ jobs:
   # The full tests take longer, so they run only when a commit message contains [test].
   app:
     name: iPhone tests (${{ matrix.shard }})
+    # Starts after the build, so tests never keep the build waiting for a Mac.
+    needs: build
     if: github.ref != 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[test]'))
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 50

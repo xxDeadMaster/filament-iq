@@ -33,7 +33,6 @@ struct BackupView: View {
     @State private var candidate: Candidate?
     @State private var confirmsSwap = false
     @State private var failure: String?
-    @State private var isWorking = false
 
     var body: some View {
         ScreenBackground {
@@ -50,8 +49,6 @@ struct BackupView: View {
                 }
                 .padding(Spacing.l)
             }
-            .disabled(isWorking)
-            if isWorking { ProgressView().controlSize(.large) }
         }
         .navigationTitle("Backup and data")
         .navigationBarTitleDisplayMode(.inline)
@@ -78,7 +75,7 @@ struct BackupView: View {
             "Replace your records with this backup?", isPresented: Binding(get: { candidate != nil }, set: { if !$0 { candidate = nil } }),
             titleVisibility: .visible, presenting: candidate
         ) { candidate in
-            Button("Restore this backup", role: .destructive) { work { try launch.restore(candidate.data) } }
+            Button("Restore this backup", role: .destructive) { Task { await launch.restore(candidate.data) } }
         } message: { candidate in
             let file = candidate.file
             Text(
@@ -88,7 +85,7 @@ struct BackupView: View {
             )
         }
         .confirmationDialog("Go back to your earlier records?", isPresented: $confirmsSwap, titleVisibility: .visible) {
-            Button("Go back") { work { try launch.swapWithPrevious() } }
+            Button("Go back") { Task { await launch.swapWithPrevious() } }
         } message: {
             Text("This shows the records from before the last restore. You can switch again at any time.")
         }
@@ -155,12 +152,12 @@ struct BackupView: View {
             if launch.library.isDemo {
                 Text("You are looking at made-up records. Your own records are safe and unchanged. Anything you add here is deleted when you leave.")
                     .font(.subheadline).foregroundStyle(Palette.textSecondary)
-                Button("Leave sample data") { work { try launch.endDemo() } }
+                Button("Leave sample data") { Task { await launch.endDemo() } }
                     .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("demo.end")
             } else {
                 Text("Look around with made-up records. They are kept completely apart from yours.")
                     .font(.footnote).foregroundStyle(Palette.textSecondary)
-                Button("Try sample data") { work { try launch.startDemo() } }
+                Button("Try sample data") { Task { await launch.startDemo() } }
                     .buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("demo.start")
             }
         }
@@ -170,15 +167,5 @@ struct BackupView: View {
 
     private func attempt(_ action: () throws -> Void) {
         do { try action() } catch { failure = error.localizedDescription }
-    }
-
-    /// Lets the progress indicator appear before slower work starts.
-    private func work(_ action: @escaping () throws -> Void) {
-        isWorking = true
-        Task {
-            try? await Task.sleep(for: .milliseconds(50))
-            attempt(action)
-            isWorking = false
-        }
     }
 }
