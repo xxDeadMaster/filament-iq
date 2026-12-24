@@ -63,7 +63,8 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p results
-          bash .github/scripts/use-newest-xcode.sh | tee results/xcode.txt
+          sudo xcode-select -s "$(python3 .github/scripts/newest-xcode.py)/Contents/Developer"
+          xcodebuild -version | tee results/xcode.txt
           xcrun simctl list devices available --json > /tmp/devices.json
           DEVICE=$(python3 .github/scripts/pick-simulator.py < /tmp/devices.json 2> results/device.txt)
           cat results/device.txt
@@ -130,7 +131,7 @@ jobs:
       - name: Build unsigned IPA
         id: build
         run: |
-          bash .github/scripts/use-newest-xcode.sh
+          sudo xcode-select -s "$(python3 .github/scripts/newest-xcode.py)/Contents/Developer"
           bash .github/scripts/build-ipa.sh
       - name: Publish release
         env:
