@@ -55,7 +55,6 @@ final class InsightFlowTests: AppFlowTestCase {
 
         // The look-up works on every iPhone, with or without Apple Intelligence.
         openTab("More")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.buttons["more.quotes"].waitForExistence(timeout: 10))
         capture("31-more-sample")
         tapButton("more.assistant")
