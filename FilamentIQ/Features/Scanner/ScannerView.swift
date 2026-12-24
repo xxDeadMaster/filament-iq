@@ -63,7 +63,8 @@ struct ScannerView: View {
     }
 
     private var sourceCard: some View {
-        CardView {
+        let pickerTitle = image == nil ? "Choose a picture" : "Choose another picture"
+        return CardView {
             if let image {
                 Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: 220)
                     .clipShape(.rect(cornerRadius: Radius.control)).accessibilityLabel("The label you chose")
@@ -74,7 +75,7 @@ struct ScannerView: View {
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
                 Button(image == nil ? "Take photo" : "Take another photo", action: openCamera).buttonStyle(PrimaryButtonStyle())
             }
-            PhotosPicker(selection: $selection, matching: .images) { Text(image == nil ? "Choose a picture" : "Choose another picture") }
+            PhotosPicker(selection: $selection, matching: .images) { Text(pickerTitle) }
                 .buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("scanner.choose")
             if isReading { HStack { ProgressView(); Text("Reading the label").foregroundStyle(Palette.textSecondary) } }
             Text("This reads the printed words on your iPhone. It does not look up products, so anything not printed on the label stays empty for you to fill in.")

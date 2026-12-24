@@ -223,7 +223,12 @@ import UIKit
 @Suite(.serialized) struct AssistantTests {
     @Test(.timeLimit(.minutes(5)))
     func answersFromTheFacts() async throws {
-        guard AppleOnDeviceProvider().availability == .ready else { return }
+        // The model can need a moment to load after the machine starts.
+        for _ in 0..<12 where AppleOnDeviceProvider().availability != .ready { try await Task.sleep(for: .seconds(5)) }
+        guard AppleOnDeviceProvider().availability == .ready else {
+            Attachment.record("Not tested: \(AppleOnDeviceProvider().availability)", named: "assistant-answers.txt")
+            return
+        }
         let container = try AppDatabase.makeContainer(at: .inMemory)
         try DemoData.fill(container.mainContext)
         let context = container.mainContext
