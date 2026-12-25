@@ -43,26 +43,26 @@ struct SideloadClock: Equatable {
 
     // MARK: - Reading
 
-    private static let refreshedKey = "sideload.refreshedAt"
+    static let refreshedKey = "sideload.refreshedAt"
     static let reminderKey = "sideload.reminder"
 
     /// Nothing when the app was not sideloaded, for example in the simulator.
-    static func current() -> SideloadClock? {
+    /// Screens pass the value they watch, so they change the moment it does.
+    static func current(refreshed: Double = UserDefaults.standard.double(forKey: refreshedKey)) -> SideloadClock? {
+        let refreshedAt = refreshed > 0 ? Date(timeIntervalSince1970: refreshed) : nil
         #if DEBUG
         // Interface tests have no signing file, so they bring their own.
         if let hours = UserDefaults.standard.string(forKey: "testHoursLeft").flatMap(Double.init) {
             let end = Date.now.addingTimeInterval(hours * 3_600 + 30)
-            return SideloadClock(signedAt: end.addingTimeInterval(-7 * 86_400), signedUntil: end, refreshedAt: savedRefresh)
+            return SideloadClock(signedAt: end.addingTimeInterval(-7 * 86_400), signedUntil: end, refreshedAt: refreshedAt)
         }
         #endif
         guard let file = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
               let data = try? Data(contentsOf: file) else { return nil }
-        return SideloadClock(profile: data, refreshedAt: savedRefresh)
+        return SideloadClock(profile: data, refreshedAt: refreshedAt)
     }
 
-    private static var savedRefresh: Date? { UserDefaults.standard.object(forKey: refreshedKey) as? Date }
-
-    static func markRefreshed(at date: Date = .now) { UserDefaults.standard.set(date, forKey: refreshedKey) }
+    static func markRefreshed(at date: Date = .now) { UserDefaults.standard.set(date.timeIntervalSince1970, forKey: refreshedKey) }
 
     init(signedAt: Date, signedUntil: Date, refreshedAt: Date? = nil) {
         self.signedAt = signedAt

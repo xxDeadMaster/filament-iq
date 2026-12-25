@@ -28,12 +28,13 @@ struct SideloadRing: View {
 
 /// The countdown, for the More tab and the dashboard. Shows nothing when the app was not sideloaded.
 struct SideloadCard: View {
+    @AppStorage(SideloadClock.refreshedKey) private var refreshed = 0.0
     /// On the dashboard it appears only when time is short.
     var onlyWhenSoon = false
 
     var body: some View {
         TimelineView(.everyMinute) { time in
-            if let clock = SideloadClock.current(), !onlyWhenSoon || clock.isEndingSoon(now: time.date) {
+            if let clock = SideloadClock.current(refreshed: refreshed), !onlyWhenSoon || clock.isEndingSoon(now: time.date) {
                 NavigationLink(value: MoreDestination.sideload) {
                     CardView {
                         HStack(spacing: Spacing.l) {
