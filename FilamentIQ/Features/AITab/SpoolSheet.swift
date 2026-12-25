@@ -109,7 +109,9 @@ struct SpoolLabelSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         }
         .tint(accent.foreground)
-        .task(id: paper) {
+        // The spools can arrive just after the sheet opens, so they are part of what is watched.
+        .task(id: [paper.rawValue] + purchases.map(\.id.uuidString)) {
+            guard !purchases.isEmpty else { return }
             do { file = try LabelService.file(for: purchases.compactMap(SpoolLabel.init), paper: paper) } catch { failure = "The labels could not be made: \(error.localizedDescription)" }
         }
         .failureAlert("No labels", message: $failure)
