@@ -1,6 +1,9 @@
-**New in 0.7.0**
-- A new logo.
-- A countdown to the day the app has to be sideloaded again, with optional reminders one day and three hours before.
+**New in 0.8.0**
+- The AI tab replaces Inventory. It holds your stock, the scanner and the assistant in one place.
+- Scan a barcode or a label and the app looks it up and fills everything in. The list has over 16,000 filament colors from 170 brands and works without internet.
+- Print a QR label for each spool. Scan it later to see what is left and to order the same one again.
+
+Filament data: Open Filament Database, MIT license.
 
 **To install:** download the `.ipa` file below for an iPhone with iOS 18 or later, then open it in a sideloading app such as AltStore or Sideloadly. The app signs it with your own Apple ID.
 

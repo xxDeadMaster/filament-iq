@@ -3,8 +3,8 @@ import XCTest
 final class RecordsFlowTests: AppFlowTestCase {
     func testStockAndPrintersFromEntryToDashboard() throws {
         launch(reset: true)
-        XCTAssertTrue(app.tabBars.buttons["Inventory"].firstMatch.waitForExistence(timeout: 30))
-        openTab("Inventory")
+        XCTAssertTrue(app.tabBars.buttons["AI"].firstMatch.waitForExistence(timeout: 30))
+        openTab("AI")
         capture("03-inventory-empty")
         tapButton("emptyState.action")
 

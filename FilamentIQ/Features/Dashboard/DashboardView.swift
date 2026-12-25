@@ -3,7 +3,7 @@ import SwiftUI
 
 struct DashboardView: View {
     enum Sheet: Identifiable {
-        case fdm, resin, quote, project, material, printer, payment, expense
+        case fdm, resin, quote, project, scan, material, printer, payment, expense
         var id: Self { self }
     }
 
@@ -25,6 +25,7 @@ struct DashboardView: View {
                 case .resin: CalculatorEditor(technology: .resin)
                 case .quote: QuoteEditor(quote: nil)
                 case .project: ProjectEditor(project: nil)
+                case .scan: ScanView()
                 case .material: MaterialEditor(material: nil)
                 case .printer: PrinterEditor(printer: nil)
                 case .payment: PaymentEditor(quote: nil, project: nil)
@@ -46,7 +47,8 @@ struct DashboardView: View {
                 Button("Expense", systemImage: "cart") { sheet = .expense }
             }
             Section {
-                Button("Material", systemImage: "shippingbox") { sheet = .material }
+                Button("Scan a spool or box", systemImage: "barcode.viewfinder") { sheet = .scan }
+                Button("Material by hand", systemImage: "shippingbox") { sheet = .material }
                 Button("Printer", systemImage: "printer") { sheet = .printer }
             }
         }
@@ -258,7 +260,7 @@ private struct DashboardContent: View {
                     )
                 }
                 if stockCount > 11 || overdue.count > 4 || summary.maintenanceDue.count > 4 {
-                    Text("The most important ones are shown. Inventory, Projects and Printers list the rest.")
+                    Text("The most important ones are shown. The AI tab, Projects and Printers list the rest.")
                         .font(.footnote).foregroundStyle(Palette.textSecondary)
                 }
             }

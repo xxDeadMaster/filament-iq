@@ -5,12 +5,13 @@ import SwiftUI
 struct MaterialDetailView: View {
     private enum Sheet: Identifiable {
         case edit, addStock
-        case editPurchase(MaterialPurchase), use(MaterialPurchase), setRemaining(MaterialPurchase)
+        case labels([MaterialPurchase]), editPurchase(MaterialPurchase), use(MaterialPurchase), setRemaining(MaterialPurchase)
 
         var id: String {
             switch self {
             case .edit: "edit"
             case .addStock: "add"
+            case .labels: "labels"
             case .editPurchase(let item): "purchase\(item.id)"
             case .use(let item): "use\(item.id)"
             case .setRemaining(let item): "set\(item.id)"
@@ -61,6 +62,7 @@ struct MaterialDetailView: View {
             switch sheet {
             case .edit: MaterialEditor(material: material)
             case .addStock: PurchaseEditor(material: material, purchase: nil)
+            case .labels(let purchases): SpoolLabelSheet(purchases: purchases)
             case .editPurchase(let purchase): PurchaseEditor(material: material, purchase: purchase)
             case .use(let purchase): RecordUseSheet(material: material, purchase: purchase)
             case .setRemaining(let purchase): SetRemainingSheet(material: material, purchase: purchase)
@@ -88,6 +90,10 @@ struct MaterialDetailView: View {
     private var actionsMenu: some View {
         Menu("Actions", systemImage: "ellipsis.circle") {
             Button("Edit material", systemImage: "pencil") { sheet = .edit }
+            if !material.openPurchases.isEmpty {
+                Button("Print labels", systemImage: "qrcode") { sheet = .labels(material.openPurchases) }
+            }
+            if let link = material.buyAgainLink { Link(destination: link) { Label("Buy again", systemImage: "cart") } }
             if material.isArchived {
                 Button("Restore", systemImage: "arrow.uturn.backward") { attempt { try service.setArchived(false, material) } }
             } else {
@@ -180,6 +186,7 @@ struct MaterialDetailView: View {
                     Button("Record use", systemImage: "minus.circle") { sheet = .use(purchase) }
                         .disabled(purchase.remainingMicros == 0)
                     Button("Set amount left", systemImage: "scalemass") { sheet = .setRemaining(purchase) }
+                    Button("Print label", systemImage: "qrcode") { sheet = .labels([purchase]) }
                     Button("Edit", systemImage: "pencil") { sheet = .editPurchase(purchase) }
                     if purchase.usages.isEmpty {
                         Button("Delete", systemImage: "trash", role: .destructive) { purchaseToDelete = purchase }
