@@ -95,7 +95,7 @@ struct SpoolLabelSheet: View {
                         .pickerStyle(.segmented)
                     Text(paper.detail).font(.footnote).foregroundStyle(Palette.textSecondary).multilineTextAlignment(.center)
                     if let file {
-                        PDFPreview(url: file).clipShape(.rect(cornerRadius: Radius.control)).accessibilityIdentifier("label.preview")
+                        PDFPages(url: file).accessibilityIdentifier("label.preview")
                         Button("Print") { printFile(file) }.buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("label.print")
                         ShareLink(item: file) { Text("Share or save the PDF") }.buttonStyle(SecondaryButtonStyle())
                     } else {
