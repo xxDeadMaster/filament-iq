@@ -517,6 +517,54 @@ private struct ScriptedProvider: AIProvider {
 }
 
 @MainActor
+@Suite struct SideloadTests {
+    private let signed = Date(timeIntervalSince1970: 1_790_000_000)
+    private var week: SideloadClock { SideloadClock(signedAt: signed, signedUntil: signed.addingTimeInterval(7 * 86_400)) }
+    private func later(_ days: Double) -> Date { signed.addingTimeInterval(days * 86_400) }
+
+    @Test func readsTheSigningFile() throws {
+        let list: [String: Any] = ["CreationDate": signed, "ExpirationDate": later(7), "Name": "Test"]
+        let xml = try PropertyListSerialization.data(fromPropertyList: list, format: .xml, options: 0)
+        // Real files have a signature around the list.
+        let file = Data([0x30, 0x82, 0xFF, 0x00]) + xml + Data([0x00, 0xA0, 0x82])
+        #expect(SideloadClock(profile: file) == week)
+        #expect(SideloadClock(profile: Data("nothing".utf8)) == nil)
+        #expect(SideloadClock(profile: Data()) == nil)
+    }
+
+    @Test func countsDownAndRestarts() {
+        #expect(week.timeLeft(now: later(0.5)) == "6 days 12 hours")
+        #expect(week.timeLeft(now: later(6)) == "1 day")
+        #expect(week.timeLeft(now: later(7).addingTimeInterval(-90 * 60)) == "1 hour 30 minutes")
+        #expect(!week.isEndingSoon(now: later(4)))
+        #expect(week.isEndingSoon(now: later(5.5)))
+        #expect(week.isOutdated(now: later(7.1)))
+        #expect(!week.isEndingSoon(now: later(7.1)))
+
+        var refreshed = week
+        refreshed.refreshedAt = later(5)
+        #expect(refreshed.ends == later(12))
+        #expect(!refreshed.isOutdated(now: later(7.1)))
+        // Installing again writes a new file, so an older tap no longer counts.
+        refreshed.refreshedAt = later(-1)
+        #expect(refreshed.ends == later(7))
+    }
+
+    @Test func remindsADayAndThreeHoursBefore() {
+        func plan(_ now: Date) -> [Reminder] {
+            ReminderPlanner.plan(
+                settings: BusinessSettings(), materials: [], printers: [], quotes: [], lastNotices: [:], sideloadEnds: later(7), now: now
+            ).reminders
+        }
+        #expect(plan(signed).map(\.date) == [later(6), later(7).addingTimeInterval(-3 * 3_600)])
+        #expect(plan(later(6.5)).map(\.id) == ["sideload.hours"])
+        #expect(plan(later(7.5)).isEmpty)
+    }
+
+    @Test func theLogoIsThere() { #expect(UIImage(named: "AppLogo") != nil) }
+}
+
+@MainActor
 @Suite struct ScannerTests {
     private func label(_ lines: [String]) -> UIImage {
         let format = UIGraphicsImageRendererFormat()

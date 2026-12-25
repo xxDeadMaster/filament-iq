@@ -2,7 +2,7 @@ import XCTest
 
 final class InsightFlowTests: AppFlowTestCase {
     func testSampleDataAnalyticsAndTools() throws {
-        launch(reset: true)
+        launch(reset: true, extra: ["-testHoursLeft", "30"])
         XCTAssertTrue(app.tabBars.buttons["Inventory"].firstMatch.waitForExistence(timeout: 30))
         openTab("Inventory")
         tapButton("inventory.scan")
@@ -63,6 +63,30 @@ final class InsightFlowTests: AppFlowTestCase {
         let answered = app.buttons["Which quotes are waiting for an answer?"].firstMatch
         XCTAssertTrue(answered.waitForExistence(timeout: 60))
         capture("33-ai-answer")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // The countdown warns in time and restarts after a refresh.
+        let card = app.buttons["sideload.card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        XCTAssertTrue(card.label.contains("1 day 6 hours") || card.label.contains("1 day 5 hours"), card.label)
+        app.swipeDown()
+        card.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["sideload.countdown"].firstMatch.waitForExistence(timeout: 10))
+        sleep(1)
+        capture("34-sideload")
+        tapButton("sideload.refreshed")
+        app.buttons["Restart from now"].firstMatch.tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        XCTAssertTrue(card.label.contains("7 days") || card.label.contains("6 days"), card.label)
+        capture("35-more-countdown")
+
+        tapButton("more.settings")
+        let credit = app.descendants(matching: .any)["settings.credit"].firstMatch
+        XCTAssertTrue(credit.waitForExistence(timeout: 10))
+        app.swipeUp()
+        sleep(1)
+        capture("36-settings-credit")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         // Leaving sample data shows the user's own, empty records again.

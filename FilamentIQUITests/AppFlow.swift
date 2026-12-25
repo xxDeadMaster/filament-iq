@@ -16,8 +16,9 @@ class AppFlowTestCase: XCTestCase {
         print("SCREEN AT FAILURE, state \(app.state.rawValue)\n\(app.debugDescription)")
     }
 
-    func launch(reset: Bool) {
+    func launch(reset: Bool, extra: [String] = []) {
         app.launchArguments = reset ? ["-uiTesting", "-resetTestStore"] : ["-uiTesting"]
+        app.launchArguments += extra
         app.launch()
     }
 

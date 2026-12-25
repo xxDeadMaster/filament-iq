@@ -70,12 +70,27 @@ struct SettingsView: View {
                         Text("Your records stay on this iPhone. The app has no account, ads or tracking.")
                             .font(.footnote).foregroundStyle(Palette.textSecondary)
                     }
+                    credit
                 }
                 .padding(Spacing.l)
             }
         }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var credit: some View {
+        VStack(spacing: Spacing.s) {
+            Image("AppLogo").resizable().scaledToFit()
+                .frame(width: 56, height: 56).clipShape(.rect(cornerRadius: 13)).accessibilityHidden(true)
+            Text("Made with \(Image(systemName: "heart.fill")) by").font(.footnote).foregroundStyle(Palette.textSecondary)
+            Text("XxDeadMaster's Printing Lair").font(.headline).foregroundStyle(Palette.textPrimary)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity).padding(.vertical, Spacing.l)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Made with love by XxDeadMaster's Printing Lair")
+        .accessibilityIdentifier("settings.credit")
     }
 }
 

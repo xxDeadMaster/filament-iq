@@ -23,7 +23,7 @@ enum ReminderPlanner {
 
     static func plan(
         settings: BusinessSettings, materials: [Material], printers: [Printer], quotes: [Quote],
-        lastNotices: [String: Notice], now: Date = .now, calendar: Calendar = .current
+        lastNotices: [String: Notice], sideloadEnds: Date? = nil, now: Date = .now, calendar: Calendar = .current
     ) -> (reminders: [Reminder], notices: [String: Notice]) {
         var reminders: [Reminder] = []
         var notices: [String: Notice] = [:]
@@ -41,6 +41,16 @@ enum ReminderPlanner {
             if date > now { reminders.append(Reminder(id: "notice.\(kind)", title: title, body: body, date: date)) }
         }
 
+        if let end = sideloadEnds {
+            for (id, before, text) in [("day", 24.0, "tomorrow"), ("hours", 3.0, "in 3 hours")] {
+                let date = end.addingTimeInterval(-before * 3_600)
+                guard date > now else { continue }
+                reminders.append(Reminder(
+                    id: "sideload.\(id)", title: "Sideload Filament IQ again",
+                    body: "The app stops opening \(text). Refresh it, but do not delete it, so you keep your records.", date: date
+                ))
+            }
+        }
         if settings.notifyLowStock {
             let low = materials.filter { !$0.isArchived && $0.isLowOnStock }.sorted { $0.displayName < $1.displayName }
             addNotice(
@@ -100,18 +110,20 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     }
 
     /// Replaces every waiting reminder with what the records say now.
-    func sync(_ context: ModelContext) async {
+    /// Sample printers and quotes must not send reminders, but the sideload date is always real.
+    func sync(_ context: ModelContext, isDemo: Bool = false) async {
         do {
             let settings = try SettingsService(context: context).current()
             let saved = UserDefaults.standard.data(forKey: Self.noticesKey)
                 .flatMap { try? JSONDecoder().decode([String: ReminderPlanner.Notice].self, from: $0) } ?? [:]
             let plan = ReminderPlanner.plan(
-                settings: settings, materials: try context.fetch(FetchDescriptor<Material>()),
-                printers: try context.fetch(FetchDescriptor<Printer>()), quotes: try context.fetch(FetchDescriptor<Quote>()),
-                lastNotices: saved
+                settings: settings, materials: isDemo ? [] : try context.fetch(FetchDescriptor<Material>()),
+                printers: isDemo ? [] : try context.fetch(FetchDescriptor<Printer>()),
+                quotes: isDemo ? [] : try context.fetch(FetchDescriptor<Quote>()),
+                lastNotices: saved, sideloadEnds: Self.sideloadEnds
             )
             center.removeAllPendingNotificationRequests()
-            UserDefaults.standard.set(try JSONEncoder().encode(plan.notices), forKey: Self.noticesKey)
+            if !isDemo { UserDefaults.standard.set(try JSONEncoder().encode(plan.notices), forKey: Self.noticesKey) }
             for reminder in plan.reminders {
                 let content = UNMutableNotificationContent()
                 content.title = reminder.title
@@ -126,7 +138,9 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    func cancelAll() { center.removeAllPendingNotificationRequests() }
+    private static var sideloadEnds: Date? {
+        UserDefaults.standard.bool(forKey: SideloadClock.reminderKey) ? SideloadClock.current()?.ends : nil
+    }
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification

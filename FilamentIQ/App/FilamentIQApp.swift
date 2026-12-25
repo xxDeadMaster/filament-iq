@@ -119,12 +119,7 @@ final class AppLaunch {
 
     func updateReminders() async {
         guard case .ready(let container) = state else { return }
-        // Sample printers and quotes must not send reminders.
-        if library.isDemo {
-            NotificationService.shared.cancelAll()
-        } else {
-            await NotificationService.shared.sync(container.mainContext)
-        }
+        await NotificationService.shared.sync(container.mainContext, isDemo: library.isDemo)
     }
 
     private static var isUITesting: Bool {
