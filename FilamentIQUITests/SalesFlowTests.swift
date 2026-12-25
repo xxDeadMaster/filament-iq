@@ -3,9 +3,9 @@ import XCTest
 final class SalesFlowTests: AppFlowTestCase {
     func testQuoteToPaidProject() throws {
         launch(reset: true)
-        XCTAssertTrue(app.tabBars.buttons["Inventory"].firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.tabBars.buttons["AI"].firstMatch.waitForExistence(timeout: 30))
 
-        openTab("Inventory")
+        openTab("AI")
         tapButton("emptyState.action")
         fill("material.brand", "Test Brand")
         fill("material.color", "Black")
@@ -87,7 +87,7 @@ final class SalesFlowTests: AppFlowTestCase {
         XCTAssertTrue(profit.waitForExistence(timeout: 10))
         app.swipeUp()
         capture("23-project-detail")
-        openTab("Inventory")
+        openTab("AI")
         XCTAssertTrue(text("750 g").waitForExistence(timeout: 10))
         openTab("Dashboard")
         app.swipeUp()

@@ -7,10 +7,19 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F1A00000000000000000010D /* FilamentIQWidgets.appex in Embed */ = {isa = PBXBuildFile; fileRef = F1A000000000000000000101 /* FilamentIQWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F1A00000000000000000010E /* FilamentIQCore in Frameworks */ = {isa = PBXBuildFile; productRef = F1A00000000000000000010F /* FilamentIQCore */; };
 		F1A000000000000000000001 /* FilamentIQCore in Frameworks */ = {isa = PBXBuildFile; productRef = F1A000000000000000000002 /* FilamentIQCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		F1A00000000000000000010B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F1A000000000000000000003 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F1A000000000000000000106;
+			remoteInfo = FilamentIQWidgets;
+		};
 		F1A000000000000000000005 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = F1A000000000000000000003 /* Project object */;
@@ -27,13 +36,33 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		F1A00000000000000000010C /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F1A00000000000000000010D /* FilamentIQWidgets.appex in Embed */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		F1A000000000000000000101 /* FilamentIQWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FilamentIQWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F1A000000000000000000007 /* FilamentIQ.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FilamentIQ.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F1A000000000000000000008 /* FilamentIQTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FilamentIQTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F1A000000000000000000009 /* FilamentIQUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FilamentIQUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		F1A000000000000000000102 /* FilamentIQWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = FilamentIQWidgets;
+			sourceTree = "<group>";
+		};
 		F1A00000000000000000000A /* FilamentIQ */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = FilamentIQ;
@@ -52,6 +81,14 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		F1A000000000000000000103 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F1A00000000000000000010E /* FilamentIQCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		F1A00000000000000000000D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -81,6 +118,7 @@
 			isa = PBXGroup;
 			children = (
 				F1A00000000000000000000A /* FilamentIQ */,
+				F1A000000000000000000102 /* FilamentIQWidgets */,
 				F1A00000000000000000000B /* FilamentIQTests */,
 				F1A00000000000000000000C /* FilamentIQUITests */,
 				F1A000000000000000000010 /* Products */,
@@ -91,6 +129,7 @@
 			isa = PBXGroup;
 			children = (
 				F1A000000000000000000007 /* FilamentIQ.app */,
+				F1A000000000000000000101 /* FilamentIQWidgets.appex */,
 				F1A000000000000000000008 /* FilamentIQTests.xctest */,
 				F1A000000000000000000009 /* FilamentIQUITests.xctest */,
 			);
@@ -100,6 +139,29 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		F1A000000000000000000106 /* FilamentIQWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1A000000000000000000107 /* Configurations */;
+			buildPhases = (
+				F1A000000000000000000105 /* Sources */,
+				F1A000000000000000000103 /* Frameworks */,
+				F1A000000000000000000104 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				F1A000000000000000000102 /* FilamentIQWidgets */,
+			);
+			name = FilamentIQWidgets;
+			packageProductDependencies = (
+				F1A00000000000000000010F /* FilamentIQCore */,
+			);
+			productName = FilamentIQWidgets;
+			productReference = F1A000000000000000000101 /* FilamentIQWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		F1A000000000000000000004 /* FilamentIQ */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = F1A000000000000000000012 /* Configurations */;
@@ -107,10 +169,12 @@
 				F1A000000000000000000013 /* Sources */,
 				F1A00000000000000000000D /* Frameworks */,
 				F1A000000000000000000014 /* Resources */,
+				F1A00000000000000000010C /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				F1A00000000000000000010A /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				F1A00000000000000000000A /* FilamentIQ */,
@@ -197,6 +261,7 @@
 			projectRoot = "";
 			targets = (
 				F1A000000000000000000004 /* FilamentIQ */,
+				F1A000000000000000000106 /* FilamentIQWidgets */,
 				F1A000000000000000000019 /* FilamentIQTests */,
 				F1A00000000000000000001E /* FilamentIQUITests */,
 			);
@@ -204,6 +269,13 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		F1A000000000000000000104 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		F1A000000000000000000014 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -228,6 +300,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		F1A000000000000000000105 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		F1A000000000000000000013 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -252,6 +331,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		F1A00000000000000000010A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F1A000000000000000000106 /* FilamentIQWidgets */;
+			targetProxy = F1A00000000000000000010B /* PBXContainerItemProxy */;
+		};
 		F1A000000000000000000018 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = F1A000000000000000000004 /* FilamentIQ */;
@@ -265,6 +349,32 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		F1A000000000000000000109 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = "FilamentIQWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Filament IQ";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.xxdeadmaster.filamentiq.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		F1A000000000000000000108 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = "FilamentIQWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Filament IQ";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.xxdeadmaster.filamentiq.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
 		F1A000000000000000000021 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -283,7 +393,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.7.0;
+				MARKETING_VERSION = 0.9.0;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
@@ -309,7 +419,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.7.0;
+				MARKETING_VERSION = 0.9.0;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_VERSION = 6.0;
@@ -323,10 +433,13 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = "FilamentIQ-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Filament IQ";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Finds your 3D printers on your own Wi-Fi and shows what they are printing.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Take a photo of a material label to fill in its details.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Scan barcodes and labels of your material, to add it to your stock.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -343,10 +456,13 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = "FilamentIQ-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Filament IQ";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Finds your 3D printers on your own Wi-Fi and shows what they are printing.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Take a photo of a material label to fill in its details.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Scan barcodes and labels of your material, to add it to your stock.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -399,6 +515,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		F1A000000000000000000107 /* Configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F1A000000000000000000108 /* Debug */,
+				F1A000000000000000000109 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		F1A00000000000000000001F /* Configurations */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -445,6 +570,10 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		F1A00000000000000000010F /* FilamentIQCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = FilamentIQCore;
+		};
 		F1A000000000000000000002 /* FilamentIQCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = F1A000000000000000000020 /* XCLocalSwiftPackageReference */;

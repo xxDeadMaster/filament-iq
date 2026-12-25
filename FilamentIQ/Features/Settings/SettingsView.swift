@@ -41,6 +41,10 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 struct SettingsView: View {
     @Environment(\.accent) private var accent
 
+    private var catalogLicense: String {
+        Bundle.main.url(forResource: "filament-catalog-license", withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "MIT license"
+    }
+
     private var version: String {
         let info = Bundle.main.infoDictionary
         return "\(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))"
@@ -69,6 +73,10 @@ struct SettingsView: View {
                         }
                         Text("Your records stay on this iPhone. The app has no account, ads or tracking.")
                             .font(.footnote).foregroundStyle(Palette.textSecondary)
+                        DisclosureGroup("Filament data: Open Filament Database") {
+                            Text(catalogLicense).font(.caption).frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .font(.footnote).foregroundStyle(Palette.textSecondary)
                     }
                     credit
                 }

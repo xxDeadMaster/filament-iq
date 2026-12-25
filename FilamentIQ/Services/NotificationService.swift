@@ -122,7 +122,9 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
                 quotes: isDemo ? [] : try context.fetch(FetchDescriptor<Quote>()),
                 lastNotices: saved, sideloadEnds: Self.sideloadEnds
             )
-            center.removeAllPendingNotificationRequests()
+            // Reminders about running prints are planned elsewhere and stay.
+            let old = await center.pendingNotificationRequests().map(\.identifier).filter { !$0.hasPrefix("print.") }
+            center.removePendingNotificationRequests(withIdentifiers: old)
             if !isDemo { UserDefaults.standard.set(try JSONEncoder().encode(plan.notices), forKey: Self.noticesKey) }
             for reminder in plan.reminders {
                 let content = UNMutableNotificationContent()
@@ -137,6 +139,19 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             // Reminders are a convenience. They are planned again the next time the app opens.
         }
     }
+
+    /// Says when a print should be done. The time is planned on the iPhone, so it also works while the app is closed.
+    func schedulePrint(_ id: UUID, printer: String, title: String, end: Date) async {
+        guard end.timeIntervalSinceNow > 5, await requestPermission() else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "\(printer) should be done"
+        content.body = title
+        content.sound = .default
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: end.timeIntervalSinceNow, repeats: false)
+        try? await center.add(UNNotificationRequest(identifier: "print.\(id.uuidString)", content: content, trigger: trigger))
+    }
+
+    func cancelPrint(_ id: UUID) { center.removePendingNotificationRequests(withIdentifiers: ["print.\(id.uuidString)"]) }
 
     private static var sideloadEnds: Date? {
         UserDefaults.standard.bool(forKey: SideloadClock.reminderKey) ? SideloadClock.current()?.ends : nil

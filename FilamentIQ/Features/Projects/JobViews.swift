@@ -1,3 +1,4 @@
+import FilamentIQCore
 import SwiftData
 import SwiftUI
 
@@ -235,6 +236,7 @@ struct JobEditor: View {
                     }
                     .accessibilityIdentifier("job.fromCalculation")
                 }
+                SlicedFileButton { name, file in file.apply(to: &draft, name: name) }
                 InputField(label: "Name", text: $draft.name, error: errors[.name], identifier: "job.name")
                 InputField(label: "Pieces to print", text: $draft.quantity, unit: "pieces", error: errors[.quantity], keyboard: .numberPad, identifier: "job.quantity")
                 FormRow(label: "Printer") {
@@ -285,9 +287,13 @@ struct RunEditor: View {
     @State private var original: RunDraft
     @State private var errors: [RunDraft.Field: String] = [:]
 
-    init(job: PrintJob) {
+    private let onSaved: () -> Void
+
+    init(job: PrintJob, printer: Printer? = nil, status: PrinterStatus? = nil, onSaved: @escaping () -> Void = {}) {
         self.job = job
-        let start = RunDraft(job: job)
+        self.onSaved = onSaved
+        var start = RunDraft(job: job)
+        if let printer, let status { start.fill(from: status, on: printer) }
         _draft = State(initialValue: start)
         _original = State(initialValue: start)
     }
@@ -382,6 +388,7 @@ struct RunEditor: View {
         case .success(let values):
             errors = [:]
             try service.record(values, for: job, business: business)
+            onSaved()
             return true
         }
     }

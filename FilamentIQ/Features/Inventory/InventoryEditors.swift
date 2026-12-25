@@ -8,7 +8,7 @@ struct MaterialEditor: View {
     @Query(sort: \MaterialProfile.createdAt) private var profiles: [MaterialProfile]
 
     let material: Material?
-    private let prefill: LabelPrefill?
+    private let scanned: ScannedProduct?
     @State private var draft: MaterialDraft
     @State private var original: MaterialDraft
     @State private var stock: PurchaseDraft
@@ -16,11 +16,11 @@ struct MaterialEditor: View {
     @State private var errors: [MaterialDraft.Field: String] = [:]
     @State private var stockErrors: [PurchaseDraft.Field: String] = [:]
 
-    init(material: Material?, prefill: LabelPrefill? = nil) {
+    init(material: Material?, scanned: ScannedProduct? = nil, photo: Data? = nil) {
         self.material = material
-        self.prefill = prefill
-        let start = material.map { MaterialDraft(material: $0) } ?? prefill?.draft ?? MaterialDraft()
-        _stock = State(initialValue: prefill?.stock ?? PurchaseDraft())
+        self.scanned = scanned
+        let start = material.map { MaterialDraft(material: $0) } ?? scanned?.materialDraft(photo: photo) ?? MaterialDraft()
+        _stock = State(initialValue: scanned?.stockDraft() ?? PurchaseDraft())
         _draft = State(initialValue: start)
         _original = State(initialValue: start)
     }
@@ -28,10 +28,15 @@ struct MaterialEditor: View {
     var body: some View {
         EditorSheet(
             title: material == nil ? "Add material" : "Edit material",
-            hasChanges: draft != original || prefill != nil || (material == nil && stock != PurchaseDraft()),
+            hasChanges: draft != original || scanned != nil || (material == nil && stock != PurchaseDraft()),
             onSave: save
         ) {
-            if let prefill { labelCard(prefill) }
+            if scanned != nil {
+                CardView {
+                    SectionTitle(text: "Filled in from your scan")
+                    Text("Check the values below. Anything that was not found is empty.").font(.footnote).foregroundStyle(Palette.textSecondary)
+                }
+            }
             productCard
             if material == nil { stockCard }
             propertiesCard
@@ -40,14 +45,6 @@ struct MaterialEditor: View {
                 PhotoField(label: "Photo", data: $draft.photo)
                 InputField(label: "Notes", text: $draft.notes, isMultiline: true, identifier: "material.notes")
             }
-        }
-    }
-
-    private func labelCard(_ prefill: LabelPrefill) -> some View {
-        CardView {
-            SectionTitle(text: "Read from the label")
-            Text("Check each value below. Anything not found was left empty.").font(.footnote).foregroundStyle(Palette.textSecondary)
-            ForEach(prefill.findings) { FindingRow(finding: $0) }
         }
     }
 

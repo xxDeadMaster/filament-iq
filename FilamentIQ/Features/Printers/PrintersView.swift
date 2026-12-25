@@ -7,6 +7,8 @@ struct PrintersView: View {
     @State private var search = ""
     @State private var showsArchived = false
     @State private var isAdding = false
+    @State private var isConnecting = false
+    @Environment(PrinterMonitor.self) private var monitor
 
     var body: some View {
         ScreenBackground {
@@ -16,8 +18,8 @@ struct PrintersView: View {
                         CardView {
                             EmptyStateView(
                                 symbol: "printer", title: "No printers yet",
-                                message: "Add your FDM and resin printers to track their hours, running cost and maintenance.",
-                                actionTitle: "Add printer", action: { isAdding = true }
+                                message: "Connect a printer over Wi-Fi to see what it prints and how long it takes, or add one by hand.",
+                                actionTitle: "Connect a printer", action: { isConnecting = true }
                             )
                         }
                     } else if shown.isEmpty {
@@ -42,11 +44,15 @@ struct PrintersView: View {
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Name, make or model")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("Add printer", systemImage: "plus") { isAdding = true }
-                    .accessibilityIdentifier("printers.add")
+                Menu("Add printer", systemImage: "plus") {
+                    Button("Connect over Wi-Fi", systemImage: "wifi") { isConnecting = true }.accessibilityIdentifier("printers.connect")
+                    Button("Add by hand", systemImage: "square.and.pencil") { isAdding = true }.accessibilityIdentifier("printers.byHand")
+                }
+                .accessibilityIdentifier("printers.add")
             }
         }
         .sheet(isPresented: $isAdding) { PrinterEditor(printer: nil) }
+        .sheet(isPresented: $isConnecting) { ConnectPrinterView(printer: nil) }
     }
 
     private var shown: [Printer] {
@@ -72,6 +78,7 @@ struct PrintersView: View {
                 Text(DisplayFormat.hours(micros: printer.totalHoursMicros))
                     .font(.headline.monospacedDigit()).foregroundStyle(Palette.textPrimary)
             }
+            if let live = monitor.live[printer.id] { LivePrinterLines(live: live) }
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
@@ -95,6 +102,7 @@ extension PrintTechnology {
 }
 
 struct PrinterDetailView: View {
+    @Environment(PrinterMonitor.self) private var monitor
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     let printer: Printer
@@ -119,6 +127,7 @@ struct PrinterDetailView: View {
     private var content: some View {
         ScrollView {
             VStack(spacing: Spacing.l) {
+                if !printer.isArchived { LivePrinterCard(printer: printer) }
                 overviewCard
                 maintenanceCard
                 runsCard
@@ -132,7 +141,13 @@ struct PrinterDetailView: View {
         .sheet(isPresented: $isAddingMaintenance) { MaintenanceEditor(printer: printer, record: nil) }
         .sheet(item: $recordToEdit) { MaintenanceEditor(printer: printer, record: $0) }
         .confirmationDialog("Delete \(printer.name)?", isPresented: $confirmsDelete, titleVisibility: .visible) {
-            Button("Delete printer", role: .destructive) { attempt { try service.delete(printer); dismiss() } }
+            Button("Delete printer", role: .destructive) { attempt {
+                    let id = printer.id
+                    try service.delete(printer)
+                    monitor.disconnect(id)
+                    monitor.cancelTimer(id)
+                    dismiss()
+                } }
         } message: {
             Text("This cannot be undone.")
         }

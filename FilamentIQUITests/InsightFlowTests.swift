@@ -3,12 +3,39 @@ import XCTest
 final class InsightFlowTests: AppFlowTestCase {
     func testSampleDataAnalyticsAndTools() throws {
         launch(reset: true, extra: ["-testHoursLeft", "30"])
-        XCTAssertTrue(app.tabBars.buttons["Inventory"].firstMatch.waitForExistence(timeout: 30))
-        openTab("Inventory")
+        XCTAssertTrue(app.tabBars.buttons["AI"].firstMatch.waitForExistence(timeout: 30))
+        openTab("AI")
         tapButton("inventory.scan")
-        XCTAssertTrue(app.staticTexts["Scan a label"].firstMatch.waitForExistence(timeout: 10))
-        capture("25-scanner")
+        XCTAssertTrue(app.textFields["scan.search"].waitForExistence(timeout: 10))
+        capture("25-scan")
+        // The list inside the app fills in everything from a name.
+        fill("scan.search", "bambu pla basic jade white")
+        let item = app.buttons["scan.item"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 20), "The filament list did not answer")
+        capture("25a-scan-search")
+        item.tap()
+        XCTAssertTrue(app.buttons["scan.add"].waitForExistence(timeout: 10))
+        tapButton("scan.edit")
+        XCTAssertTrue(app.textFields["material.brand"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.textFields["material.brand"].value as? String, "Bambu Lab", "The form must start with what was found")
         app.buttons["Cancel"].firstMatch.tap()
+        let discard = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Discard'")).firstMatch
+        if discard.waitForExistence(timeout: 2) { discard.tap() }
+        XCTAssertTrue(app.buttons["scan.add"].waitForExistence(timeout: 10))
+        fill("scan.price", "19.99")
+        capture("25b-scan-product")
+        tapButton("scan.add")
+        XCTAssertTrue(app.buttons["scan.label"].waitForExistence(timeout: 10))
+        capture("25c-scan-added")
+        tapButton("scan.label")
+        XCTAssertTrue(app.buttons["label.print"].waitForExistence(timeout: 10))
+        sleep(2)
+        capture("25d-spool-label")
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["scan.again"].waitForExistence(timeout: 10))
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(text("Jade White").waitForExistence(timeout: 10))
+        capture("25e-ai-tab")
 
         openTab("More")
         capture("26-more")
@@ -37,7 +64,13 @@ final class InsightFlowTests: AppFlowTestCase {
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.6)).press(forDuration: 1)
         XCTAssertTrue(app.buttons["dashboard.showTotal"].waitForExistence(timeout: 5), "Touching a bar must show its numbers")
         capture("29-dashboard-year")
-        app.buttons["dashboard.showTotal"].tap()
+        tapButton("dashboard.report")
+        XCTAssertTrue(app.descendants(matching: .any)["report.preview"].firstMatch.waitForExistence(timeout: 15))
+        sleep(2)
+        capture("29a-report")
+        app.buttons["Close"].firstMatch.tap()
+        app.swipeDown()
+        app.buttons["dashboard.showTotal"].firstMatch.tap()
         XCTAssertFalse(app.buttons["dashboard.showTotal"].exists)
         for (index, name) in ["Customers", "Materials", "Printers", "Projects"].enumerated() {
             let segment = app.segmentedControls.buttons[name].firstMatch
@@ -57,13 +90,15 @@ final class InsightFlowTests: AppFlowTestCase {
         openTab("More")
         XCTAssertTrue(app.buttons["more.quotes"].waitForExistence(timeout: 10))
         capture("31-more-sample")
-        tapButton("more.assistant")
+        openTab("AI")
+        capture("31a-ai-sample")
+        tapButton("ai.open")
         capture("32-ai-studio")
         app.buttons["Who still owes me money?"].firstMatch.tap()
         let answered = app.buttons["Which quotes are waiting for an answer?"].firstMatch
         XCTAssertTrue(answered.waitForExistence(timeout: 60))
         capture("33-ai-answer")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        openTab("More")
 
         // The countdown warns in time and restarts after a refresh.
         let card = app.buttons["sideload.card"].firstMatch
@@ -94,8 +129,8 @@ final class InsightFlowTests: AppFlowTestCase {
         tapButton("demo.end")
         XCTAssertTrue(app.buttons["dashboard.setup"].waitForExistence(timeout: 30))
         XCTAssertFalse(banner.exists)
-        openTab("Inventory")
-        XCTAssertTrue(text("No materials yet").waitForExistence(timeout: 10))
+        openTab("AI")
+        XCTAssertTrue(text("Jade White").waitForExistence(timeout: 10), "The user's own stock must still be there")
     }
 
     private func text(_ words: String) -> XCUIElement {

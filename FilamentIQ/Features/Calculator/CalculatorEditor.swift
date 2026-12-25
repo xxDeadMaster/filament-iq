@@ -75,6 +75,7 @@ struct CalculatorEditor: View {
     private func jobCard(_ evaluation: CalculatorDraft.Evaluation) -> some View {
         CardView {
             SectionTitle(text: "Job")
+            if isFDM { SlicedFileButton { name, file in file.apply(to: &draft, name: name) } }
             InputField(label: "Job name", text: $draft.name, error: nameError, identifier: "calc.name")
             CustomerPicker(customerID: $customerID)
             InputField(label: "Quantity", text: $draft.quantity, unit: "pieces", error: evaluation.errors[.quantity], keyboard: .numberPad, identifier: "calc.quantity")

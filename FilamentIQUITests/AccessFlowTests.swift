@@ -25,7 +25,7 @@ final class AccessFlowTests: AppFlowTestCase {
 
     private func audit(captures: Bool = false) -> String {
         var lines: [String] = []
-        for name in ["Dashboard", "Calculator", "Inventory", "Projects", "More"] {
+        for name in ["Dashboard", "Calculator", "AI", "Projects", "More"] {
             openTab(name)
             sleep(1)
             if captures { capture("4-large-\(name.lowercased())") }

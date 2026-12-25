@@ -1,5 +1,6 @@
 import FilamentIQCore
 import Foundation
+import PDFKit
 import SwiftData
 import Testing
 import UIKit
@@ -580,26 +581,136 @@ private struct ScriptedProvider: AIProvider {
         }
     }
 
-    @Test func readsAPictureOfALabel() async throws {
-        let words = try await LabelScanner.lines(in: label(["Overture PETG Filament", "Color: Space Gray", "Diameter 1.75 mm", "Net weight 1 kg"]))
-        let prefill = LabelPrefill(LabelParser.read(words), photo: nil, typicalDensity: { $0 == "PETG" ? 1_270_000 : nil }, locale: Locale(identifier: "en_US"))
-        #expect(prefill.draft.brand == "Overture", "Read: \(words)")
-        #expect(prefill.draft.typeName == "PETG")
-        #expect(prefill.draft.colorName == "Space Gray")
-        #expect(prefill.draft.diameter == "1.75")
-        #expect(prefill.draft.density == "1.27")
-        #expect(prefill.stock.amount == "1000")
-        #expect(prefill.stock.price.isEmpty)
+    /// The container has to be kept, or its records disappear.
+    private func shop() throws -> ModelContainer {
+        let container = try AppDatabase.makeContainer(at: .inMemory)
+        let context = container.mainContext
+        context.autosaveEnabled = false
+        try MaterialProfileService(context: context).addBuiltInTypes()
+        return container
     }
 
-    @Test func missingValuesStayEmptyAndBlockSaving() {
+    @Test func theBuiltInListIsComplete() async throws {
+        let clock = ContinuousClock()
+        let start = clock.now
+        let catalog = try await CatalogStore.load()
+        Attachment.record("Read in \(clock.now - start)", named: "speed-catalog.txt")
+        #expect(catalog.items.count > 16_000)
+        #expect(catalog.items.allSatisfy { !$0.brand.isEmpty && !$0.material.isEmpty && !$0.color.isEmpty && !$0.sizes.isEmpty })
+        #expect(catalog.items.allSatisfy { $0.shopLink.map { $0.hasPrefix("https://") } ?? true })
+        let elegoo = try #require(catalog.match(barcode: "6932704914656"))
+        #expect(elegoo.item.brand == "ELEGOO" && elegoo.item.color == "Black" && elegoo.item.material == "ABS")
+    }
+
+    @Test func scansALabelAndAddsEverything() async throws {
+        let container = try shop()
+        defer { _ = container }
+        let context = container.mainContext
+        let catalog = try await CatalogStore.load()
+        let reading = try await LabelScanner.read(label(["ELEGOO", "ABS", "Black", "1.75 mm  1 kg"]))
+        guard case .found(let product, _) = try ScanService.identify(reading, catalog: catalog, context: context) else {
+            Issue.record("Not recognized: \(reading.lines)")
+            return
+        }
+        #expect(product.brand == "ELEGOO" && product.typeName == "ABS" && product.colorName == "Black")
+        #expect(product.isComplete)
         let us = Locale(identifier: "en_US")
-        let prefill = LabelPrefill(LabelParser.read(["Best Filament"]), photo: nil, typicalDensity: { _ in 1 }, locale: us)
-        #expect(prefill.findings.allSatisfy { $0.value == nil })
-        guard case .failure(let problems) = prefill.draft.validated(locale: us) else {
+        let first = try ScanService.add(product, count: 2, price: "15.50", photo: nil, currencyCode: "USD", context: context, locale: us)
+        #expect(first.count == 2)
+        let material = try #require(first.first?.material)
+        #expect(material.colorHex == "000000")
+        #expect(material.densityMicros == 1_050_000)
+        #expect(material.printHint?.hasPrefix("Print at 240 to 280 °C") == true)
+        #expect(first[0].priceMinor == 1550 && first[0].originalMicros == 1_000_000_000 && first[0].emptyContainerMicros == 145_000_000)
+        #expect(material.buyAgainLink?.host()?.contains("elegoo") == true)
+        // The same product again joins the one in stock.
+        let more = try ScanService.add(product, count: 1, price: "", photo: nil, currencyCode: "USD", context: context, locale: us)
+        #expect(more.count == 1 && more[0].material?.id == material.id)
+        #expect(try context.fetchCount(FetchDescriptor<Material>()) == 1)
+    }
+
+    @Test func readsBarcodesAndItsOwnLabels() async throws {
+        let container = try shop()
+        defer { _ = container }
+        let context = container.mainContext
+        let catalog = try await CatalogStore.load()
+        // The app's own QR label, read back from a picture the way the camera would.
+        let product = ScannedProduct(try #require(catalog.search("elegoo abs black").first), size: catalog.search("elegoo abs black").first?.sizes.first, source: .chosen)
+        let spool = try #require(try ScanService.add(product, count: 1, price: "", photo: nil, currencyCode: "USD", context: context).first)
+        let code = try #require(LabelService.qrCode(SpoolLink.url(for: spool)))
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 700, height: 700)).image { drawing in
+            UIColor.white.setFill()
+            drawing.fill(drawing.format.bounds)
+            UIImage(cgImage: code).draw(in: CGRect(x: 100, y: 100, width: 500, height: 500))
+        }
+        let reading = try await LabelScanner.read(picture)
+        guard case .spool(let found) = try ScanService.identify(reading, catalog: catalog, context: context) else {
+            Issue.record("The label was not recognized: \(reading.barcodes)")
+            return
+        }
+        #expect(found.id == spool.id)
+
+        // The label itself, as it comes out of the printer.
+        for paper in LabelService.Paper.allCases {
+            let label = try #require(SpoolLabel(spool))
+            let file = try LabelService.file(for: [label], paper: paper)
+            let page = try #require(PDFPages.pictures(file, width: 1600).first)
+            let png = try #require(page.pngData())
+            Attachment.record([UInt8](png), named: "label-\(paper == .small ? "small" : "sheet").png")
+            let printed = try await LabelScanner.read(page)
+            #expect(printed.barcodes.contains(SpoolLink.url(for: spool)), "The printed code must be readable: \(printed.barcodes)")
+            #expect(printed.lines.joined(separator: " ").localizedCaseInsensitiveContains("elegoo"), "\(printed.lines)")
+        }
+
+        guard case .found(let byCode, _) = try ScanService.identify(.init(barcodes: ["6932704914656"]), catalog: catalog, context: context) else {
+            Issue.record("A listed barcode was not found")
+            return
+        }
+        #expect(byCode.source == .barcode)
+        guard case .unknownBarcode = try ScanService.identify(.init(barcodes: ["4006381333931"]), catalog: catalog, context: context) else {
+            Issue.record("A pen is not a filament")
+            return
+        }
+        // Once added by hand, an unknown barcode is remembered.
+        spool.material?.notes += "\nBarcode 4006381333931"
+        try context.save()
+        guard case .found(let known, _) = try ScanService.identify(.init(barcodes: ["4006381333931"]), catalog: catalog, context: context) else {
+            Issue.record("The remembered barcode was not found")
+            return
+        }
+        #expect(known.brand == "ELEGOO")
+    }
+
+    @Test func aLabelAloneNeverInventsValues() throws {
+        let us = Locale(identifier: "en_US")
+        let product = ScannedProduct(LabelParser.read(["Best Filament"]), barcode: nil, typicalDensity: { _ in nil })
+        #expect(!product.isComplete)
+        guard case .failure(let problems) = product.materialDraft(photo: nil, locale: us).validated(locale: us) else {
             Issue.record("An unread label was accepted")
             return
         }
         #expect(Set(problems.messages.keys) == [.brand, .colorName, .typeName, .density, .diameter])
+    }
+
+    @Test func aiHintsMustBeTrue() async throws {
+        let catalog = try await CatalogStore.load()
+        #expect(LabelAssistant.checked(brand: "Bambu Lab", material: "PLA", color: "Gold", lines: ["BAMBU LA8 PLA"], catalog: catalog) == ["Bambu Lab", "PLA"])
+        #expect(LabelAssistant.checked(brand: "Made Up Brand", material: "", color: "", lines: ["PLA"], catalog: catalog).isEmpty)
+    }
+
+    @Test func printsReadableLabels() async throws {
+        let container = try shop()
+        defer { _ = container }
+        let context = container.mainContext
+        let item = try #require(try await CatalogStore.load().search("bambu pla basic jade white").first)
+        let spools = try ScanService.add(ScannedProduct(item, size: item.sizes.first, source: .chosen), count: 31, price: "", photo: nil, currencyCode: "USD", context: context)
+        let labels = spools.compactMap(SpoolLabel.init)
+        let small = try #require(PDFDocument(data: LabelService.data(for: Array(labels.prefix(2)), paper: .small)))
+        #expect(small.pageCount == 2)
+        let words = small.page(at: 0)?.string ?? ""
+        for expected in ["Jade White", "Bambu Lab", "PLA"] { #expect(words.contains(expected), "\(expected) is missing in \(words)") }
+        #expect(PDFDocument(data: LabelService.data(for: labels, paper: .sheet))?.pageCount == 2)
+        #expect(SpoolLink.id(in: "https://example.com") == nil)
+        #expect(SpoolLink.id(in: "filamentiq://spool/nonsense") == nil)
     }
 }

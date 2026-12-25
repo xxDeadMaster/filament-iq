@@ -27,8 +27,6 @@ struct MoreView: View {
                     }
                     group("Workshop") {
                         row("Printers", printerStatus, "printer", ChartColor.profit, .printers, "more.printers")
-                        line
-                        row("AI Studio", "Ask about your business", "sparkles", ChartColor.profit, .assistant, "more.assistant")
                     }
                     group("App") {
                         row("Settings", "Rates, tax, reminders and units", "gearshape", ChartColor.costs, .settings, "more.settings")
