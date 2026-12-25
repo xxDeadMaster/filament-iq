@@ -41,6 +41,16 @@ final class RecordsFlowTests: AppFlowTestCase {
         openTab("More")
         tapButton("more.printers")
         tapButton("emptyState.action")
+        XCTAssertTrue(app.buttons["connect.find"].waitForExistence(timeout: 10))
+        capture("07a-connect-printer")
+        fill("connect.address", "192.168.1.50")
+        tapButton("connect.next")
+        XCTAssertTrue(app.buttons["connect.go"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["connect.go"].isEnabled, "A Bambu Lab printer needs its access code")
+        capture("07b-connect-code")
+        app.buttons["Cancel"].firstMatch.tap()
+        tapButton("printers.add")
+        tapButton("printers.byHand")
         fill("printer.name", "Printer A")
         fill("printer.watts", "200")
         fill("printer.hours", "500")
@@ -54,6 +64,16 @@ final class RecordsFlowTests: AppFlowTestCase {
         let printer = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Printer A'")).firstMatch
         XCTAssertTrue(printer.waitForExistence(timeout: 10))
         printer.tap()
+        tapButton("printer.timer")
+        fill("timer.title", "Dragon")
+        fill("timer.hours", "2")
+        fill("timer.minutes", "30")
+        app.buttons["editor.save"].firstMatch.tap()
+        // The iPhone may ask first whether the app may send notifications.
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"].firstMatch
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        XCTAssertTrue(app.buttons["printer.stopTimer"].waitForExistence(timeout: 10))
+        capture("07c-printer-timer")
         tapButton("printer.addMaintenance")
         fill("maintenance.title", "Replace nozzle")
         fill("maintenance.cost", "9.50")

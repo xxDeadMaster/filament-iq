@@ -1,3 +1,4 @@
+import FilamentIQCore
 import SwiftData
 import SwiftUI
 

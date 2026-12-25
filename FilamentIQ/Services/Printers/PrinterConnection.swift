@@ -77,7 +77,7 @@ struct PrinterConnection: Codable, Equatable, Sendable {
     static func address(_ text: String) -> (host: String, port: Int?)? {
         let trimmed = text.trimmed
         guard !trimmed.isEmpty, let parts = URLComponents(string: trimmed.contains("://") ? trimmed : "http://\(trimmed)"),
-              let host = parts.host(), !host.isEmpty, !host.contains(" ") else { return nil }
+              let host = parts.host, !host.isEmpty, !host.contains(" ") else { return nil }
         return (host, parts.port)
     }
 

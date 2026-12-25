@@ -57,7 +57,13 @@ final class InsightFlowTests: AppFlowTestCase {
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.6)).press(forDuration: 1)
         XCTAssertTrue(app.buttons["dashboard.showTotal"].waitForExistence(timeout: 5), "Touching a bar must show its numbers")
         capture("29-dashboard-year")
-        app.buttons["dashboard.showTotal"].tap()
+        tapButton("dashboard.report")
+        XCTAssertTrue(app.descendants(matching: .any)["report.preview"].firstMatch.waitForExistence(timeout: 15))
+        sleep(2)
+        capture("29a-report")
+        app.buttons["Close"].firstMatch.tap()
+        app.swipeDown()
+        app.buttons["dashboard.showTotal"].firstMatch.tap()
         XCTAssertFalse(app.buttons["dashboard.showTotal"].exists)
         for (index, name) in ["Customers", "Materials", "Printers", "Projects"].enumerated() {
             let segment = app.segmentedControls.buttons[name].firstMatch
