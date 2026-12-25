@@ -652,8 +652,11 @@ private struct ScriptedProvider: AIProvider {
 
         // The label itself, as it comes out of the printer.
         for paper in LabelService.Paper.allCases {
-            let page = try #require(PDFPages.pictures(try LabelService.file(for: [try #require(SpoolLabel(spool))], paper: paper), width: 1600).first)
-            Attachment.record([UInt8](try #require(page.pngData())), named: "label-\(paper == .small ? "small" : "sheet").png")
+            let label = try #require(SpoolLabel(spool))
+            let file = try LabelService.file(for: [label], paper: paper)
+            let page = try #require(PDFPages.pictures(file, width: 1600).first)
+            let png = try #require(page.pngData())
+            Attachment.record([UInt8](png), named: "label-\(paper == .small ? "small" : "sheet").png")
             let printed = try await LabelScanner.read(page)
             #expect(printed.barcodes.contains(SpoolLink.url(for: spool)), "The printed code must be readable: \(printed.barcodes)")
             #expect(printed.lines.joined(separator: " ").localizedCaseInsensitiveContains("elegoo"), "\(printed.lines)")
