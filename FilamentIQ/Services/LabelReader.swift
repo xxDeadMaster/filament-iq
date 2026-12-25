@@ -1,3 +1,4 @@
+import CoreImage
 import FilamentIQCore
 import UIKit
 import Vision
@@ -29,7 +30,13 @@ enum LabelScanner {
             try? handler.perform([codes])
             // Vision measures from the bottom, so the highest line comes first.
             let lines = (words.results ?? []).sorted { $0.boundingBox.midY > $1.boundingBox.midY }.compactMap { $0.topCandidates(1).first?.string }
-            return (lines, (codes.results ?? []).compactMap(\.payloadStringValue))
+            var payloads = (codes.results ?? []).compactMap(\.payloadStringValue)
+            if payloads.isEmpty {
+                // A second reader for QR codes only, which catches some that the first one misses.
+                let detector = CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh])
+                payloads = (detector?.features(in: CIImage(cgImage: picture)) ?? []).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+            }
+            return (lines, payloads)
         }.value
         return ScanService.Reading(lines: found.lines, barcodes: found.codes)
     }
