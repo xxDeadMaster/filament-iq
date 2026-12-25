@@ -15,6 +15,13 @@ final class InsightFlowTests: AppFlowTestCase {
         capture("25a-scan-search")
         item.tap()
         XCTAssertTrue(app.buttons["scan.add"].waitForExistence(timeout: 10))
+        tapButton("scan.edit")
+        XCTAssertTrue(app.textFields["material.brand"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.textFields["material.brand"].value as? String, "Bambu Lab", "The form must start with what was found")
+        app.buttons["Cancel"].firstMatch.tap()
+        let discard = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Discard'")).firstMatch
+        if discard.waitForExistence(timeout: 2) { discard.tap() }
+        XCTAssertTrue(app.buttons["scan.add"].waitForExistence(timeout: 10))
         fill("scan.price", "19.99")
         capture("25b-scan-product")
         tapButton("scan.add")

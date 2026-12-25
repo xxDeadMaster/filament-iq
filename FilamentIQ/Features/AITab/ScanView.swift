@@ -27,11 +27,13 @@ struct ScanView: View {
     @State private var price = ""
     @State private var search = ""
     @State private var results: [CatalogItem] = []
-    @State private var editing: ScannedProduct?
-    @State private var showsEditor = false
+    /// The sheets take their content from here. A separate switch could open them before the content arrives.
+    private struct Editing: Identifiable { let id = UUID(); let product: ScannedProduct }
+    private struct Labels: Identifiable { let id = UUID(); let purchases: [MaterialPurchase] }
+
+    @State private var editing: Editing?
     @State private var spool: MaterialPurchase?
-    @State private var labels: [MaterialPurchase] = []
-    @State private var showsLabels = false
+    @State private var labels: Labels?
     @State private var failure: String?
     @State private var addedCount = 0
 
@@ -50,9 +52,9 @@ struct ScanView: View {
         }
         .tint(accent.foreground)
         .fullScreenCover(isPresented: $showsCamera) { camera }
-        .sheet(isPresented: $showsEditor, onDismiss: { editing = nil }) { MaterialEditor(material: nil, scanned: editing, photo: photo) }
+        .sheet(item: $editing) { MaterialEditor(material: nil, scanned: $0.product, photo: photo) }
         .sheet(item: $spool) { SpoolSheet(purchase: $0) }
-        .sheet(isPresented: $showsLabels) { SpoolLabelSheet(purchases: labels) }
+        .sheet(item: $labels) { SpoolLabelSheet(purchases: $0.purchases) }
         .onChange(of: selection) { _, item in
             guard let item else { return }
             Task {
@@ -244,7 +246,7 @@ struct ScanView: View {
                     .font(.subheadline).foregroundStyle(Palette.textSecondary).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
-            Button(spools.count == 1 ? "Print its label" : "Print the labels") { labels = spools; showsLabels = true }
+            Button(spools.count == 1 ? "Print its label" : "Print the labels") { labels = Labels(purchases: spools) }
                 .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("scan.label")
             Button("Scan another", action: reset).buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("scan.again")
         }
@@ -340,7 +342,6 @@ struct ScanView: View {
     }
 
     private func edit(_ product: ScannedProduct) {
-        editing = product
-        showsEditor = true
+        editing = Editing(product: product)
     }
 }
