@@ -561,12 +561,7 @@ private struct ScriptedProvider: AIProvider {
         #expect(plan(later(7.5)).isEmpty)
     }
 
-    @Test func everyLogoHasItsPicture() {
-        for logo in AppLogo.allCases { #expect(UIImage(named: logo.imageName) != nil, "\(logo.title) is missing") }
-        let icons = Bundle.main.infoDictionary?["CFBundleIcons"] as? [String: Any]
-        let others = icons?["CFBundleAlternateIcons"] as? [String: Any] ?? [:]
-        #expect(Set(others.keys) == Set(AppLogo.allCases.compactMap(\.iconName)))
-    }
+    @Test func theLogoIsThere() { #expect(UIImage(named: "AppLogo") != nil) }
 }
 
 @MainActor

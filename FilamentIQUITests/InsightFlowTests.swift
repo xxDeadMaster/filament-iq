@@ -87,16 +87,6 @@ final class InsightFlowTests: AppFlowTestCase {
         app.swipeUp()
         sleep(1)
         capture("36-settings-credit")
-        app.swipeDown()
-        tapButton("settings.page.appearance")
-        tapButton("icon.LayerCube")
-        // iOS itself confirms the change.
-        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons.firstMatch
-        if system.waitForExistence(timeout: 10) { system.tap() }
-        let chosen = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: app.buttons["icon.LayerCube"])
-        wait(for: [chosen], timeout: 10)
-        capture("37-app-icon")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         // Leaving sample data shows the user's own, empty records again.

@@ -1,5 +1,5 @@
 **New in 0.7.0**
-- A new logo, and four more to choose from in Settings under Units and appearance.
+- A new logo.
 - A countdown to the day the app has to be sideloaded again, with optional reminders one day and three hours before.
 
 **To install:** download the `.ipa` file below for an iPhone with iOS 18 or later, then open it in a sideloading app such as AltStore or Sideloadly. The app signs it with your own Apple ID.

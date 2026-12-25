@@ -22,7 +22,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .rates: "Electricity, labor, printers and markup"
         case .quotes: "Tax rate, valid days and terms"
         case .reminders: "Stock, maintenance and quotes"
-        case .appearance: "Units, accent color and app icon"
+        case .appearance: "Metric or US units, accent color"
         }
     }
 
@@ -81,7 +81,7 @@ struct SettingsView: View {
 
     private var credit: some View {
         VStack(spacing: Spacing.s) {
-            Image(AppLogo.current.imageName).resizable().scaledToFit()
+            Image("AppLogo").resizable().scaledToFit()
                 .frame(width: 56, height: 56).clipShape(.rect(cornerRadius: 13)).accessibilityHidden(true)
             Text("Made with \(Image(systemName: "heart.fill")) by").font(.footnote).foregroundStyle(Palette.textSecondary)
             Text("XxDeadMaster's Printing Lair").font(.headline).foregroundStyle(Palette.textPrimary)
@@ -118,7 +118,7 @@ struct SettingsPageView: View {
                         case .rates: ratesCard; pricingCard
                         case .quotes: quoteCard
                         case .reminders: remindersCard
-                        case .appearance: appearanceCard; AppIconPicker()
+                        case .appearance: appearanceCard
                         }
                     }
                     .padding(Spacing.l)
