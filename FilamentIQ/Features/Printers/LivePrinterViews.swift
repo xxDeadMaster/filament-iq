@@ -100,7 +100,7 @@ struct LivePrinterCard: View {
             if let live {
                 LivePrinterLines(live: live)
                 if let problem = live.problem { Text(problem).font(.footnote).foregroundStyle(Palette.textSecondary) }
-                if [.finished, .failed].contains(live.status.state) || (live.isTimer && (live.ends ?? .distantFuture) <= .now) {
+                if ([.finished, .failed].contains(live.status.state) && !monitor.recorded.contains(printer.id)) || (live.isTimer && (live.ends ?? .distantFuture) <= .now) {
                     Button("Record this print") { isRecording = true }.buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("printer.record")
                 }
                 if live.isTimer {
@@ -192,6 +192,7 @@ struct PrintTimerSheet: View {
 private struct RecordFinishedPrint: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accent) private var accent
+    @Environment(PrinterMonitor.self) private var monitor
     @Query private var jobs: [PrintJob]
     let printer: Printer
     let status: PrinterStatus
@@ -199,7 +200,7 @@ private struct RecordFinishedPrint: View {
 
     var body: some View {
         if let chosen {
-            RunEditor(job: chosen, printer: printer, status: status)
+            RunEditor(job: chosen, printer: printer, status: status) { monitor.markRecorded(printer.id) }
         } else {
             NavigationStack {
                 ScreenBackground {

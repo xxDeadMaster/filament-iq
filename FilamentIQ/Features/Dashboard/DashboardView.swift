@@ -3,7 +3,7 @@ import SwiftUI
 
 struct DashboardView: View {
     enum Sheet: Identifiable {
-        case fdm, resin, quote, project, scan, material, printer, payment, expense
+        case fdm, resin, quote, project, scan, material, connect, printer, payment, expense
         var id: Self { self }
     }
 
@@ -27,6 +27,7 @@ struct DashboardView: View {
                 case .project: ProjectEditor(project: nil)
                 case .scan: ScanView()
                 case .material: MaterialEditor(material: nil)
+                case .connect: ConnectPrinterView(printer: nil)
                 case .printer: PrinterEditor(printer: nil)
                 case .payment: PaymentEditor(quote: nil, project: nil)
                 case .expense: ExpenseEditor(expense: nil)
@@ -49,7 +50,8 @@ struct DashboardView: View {
             Section {
                 Button("Scan a spool or box", systemImage: "barcode.viewfinder") { sheet = .scan }
                 Button("Material by hand", systemImage: "shippingbox") { sheet = .material }
-                Button("Printer", systemImage: "printer") { sheet = .printer }
+                Button("Connect a printer", systemImage: "wifi") { sheet = .connect }
+                Button("Printer by hand", systemImage: "printer") { sheet = .printer }
             }
         }
         .accessibilityIdentifier("dashboard.add")
@@ -76,6 +78,8 @@ private struct DashboardContent: View {
     @State private var customStart = Calendar.current.date(byAdding: .month, value: -3, to: .now) ?? .now
     @State private var customEnd = Date.now
     @Binding var sheet: DashboardView.Sheet?
+    @State private var reportFile: URL?
+    @State private var failure: String?
 
     private static var recentActivity: FetchDescriptor<ActivityEvent> {
         var request = FetchDescriptor<ActivityEvent>(sortBy: [SortDescriptor(\.date, order: .reverse)])
@@ -107,9 +111,19 @@ private struct DashboardContent: View {
                     noticeCard
                     SideloadCard(onlyWhenSoon: true)
                     businessHeader
+                    PrintersNowCard(printers: printers)
                     CardView {
                         periodControls
                         PerformanceCard(report: report, before: before, beforeName: beforeName(before))
+                        if report.hasActivity {
+                            Button("Make a one-page report", systemImage: "doc.richtext") {
+                                makeReport(ReportDocument(
+                                    report, before: before, beforeName: beforeName(before), records: records, settings: allSettings.first,
+                                    period: periodTitle, business: business
+                                ))
+                            }
+                            .buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("dashboard.report")
+                        }
                     }
                     attentionCard(summary)
                     insightsCard(InsightService.insights(report, records: records, currencyCode: business.currencyCode))
@@ -128,6 +142,12 @@ private struct DashboardContent: View {
                 .padding(Spacing.l)
             }
         }
+        .sheet(item: $reportFile) { ReportPreview(file: $0) }
+        .failureAlert("The report could not be made", message: $failure)
+    }
+
+    private func makeReport(_ document: ReportDocument) {
+        do { reportFile = try ReportPDF.file(for: document) } catch { failure = error.localizedDescription }
     }
 
     // MARK: - Top

@@ -41,11 +41,12 @@ final class PrinterMonitor {
     /// Starts with the printers that are in use now, and forgets the others.
     func start(_ printers: [(id: UUID, name: String)]) {
         names = Dictionary(printers.map { ($0.id, $0.name) }) { first, _ in first }
-        for id in connections.keys where names[id] == nil { stop(id) }
+        for id in Array(connections.keys) where names[id] == nil { stop(id) }
         for (id, _) in printers where tasks[id] == nil {
             if let connection = ConnectionStore.load(id) { listen(id, connection) }
         }
         for (id, timer) in timers where names[id] != nil && connections[id] == nil { show(timer, for: id) }
+        adoptActivities()
     }
 
     /// Nothing is sent while the app is in the background.
@@ -83,6 +84,7 @@ final class PrinterMonitor {
         guard connections[id] != nil else { return }
         var next = LivePrinter(status: status, updated: now)
         if status.isActive {
+            recorded.remove(id)
             let guess = status.secondsLeft.map { now.addingTimeInterval(TimeInterval($0)) }
             // Small differences between answers would make the clock jump.
             if let old = live[id]?.ends, let guess, abs(old.timeIntervalSince(guess)) < 45, live[id]?.status.state == status.state { next.ends = old } else { next.ends = guess }
@@ -98,6 +100,13 @@ final class PrinterMonitor {
     private func fail(_ id: UUID, _ problem: String) {
         // The last known print stays visible, because its end time is still a good guess.
         live[id, default: LivePrinter()].problem = problem
+    }
+
+    /// Prints that are already in a project, so they are not offered twice.
+    private(set) var recorded: Set<UUID> = []
+
+    func markRecorded(_ id: UUID) {
+        if live[id]?.isTimer == true { cancelTimer(id) } else { recorded.insert(id) }
     }
 
     // MARK: Connecting
@@ -157,13 +166,15 @@ final class PrinterMonitor {
     // MARK: Notifications and the Lock Screen
 
     @ObservationIgnored private var announced: [UUID: Date] = [:]
+    @ObservationIgnored private var settled: Set<UUID> = []
     @ObservationIgnored private var activities: [UUID: Activity<PrintActivityAttributes>] = [:]
 
     private func announce(_ id: UUID) {
         guard let printer = live[id] else { return }
         let title = printer.status.title.isEmpty ? "Print" : printer.status.title
         guard printer.status.isActive, let end = printer.ends, end > .now else {
-            if announced.removeValue(forKey: id) != nil { NotificationService.shared.cancelPrint(id) }
+            // Also once after the app was closed, because the print may have ended early meanwhile.
+            if announced.removeValue(forKey: id) != nil || settled.insert(id).inserted { NotificationService.shared.cancelPrint(id) }
             endActivity(id)
             return
         }
@@ -188,9 +199,10 @@ final class PrinterMonitor {
     }
 
     /// Activities outlive the app, so old ones are taken over or removed when it starts.
-    func adoptActivities() {
+    private func adoptActivities() {
+        guard activities.isEmpty else { return }
         for activity in Activity<PrintActivityAttributes>.activities {
-            if let id = names.first(where: { $0.value == activity.attributes.printer })?.key, live[id]?.status.isActive != false {
+            if let id = names.first(where: { $0.value == activity.attributes.printer })?.key, live[id]?.status.isActive ?? (connections[id] != nil) {
                 activities[id] = activity
             } else {
                 Task { await activity.end(nil, dismissalPolicy: .immediate) }

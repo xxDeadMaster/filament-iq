@@ -122,6 +122,16 @@ struct JobDraft: Equatable {
         }
     }
 
+    /// What a printer said about a finished print replaces the plan where it is known.
+    mutating func fill(from status: PrinterStatus, on printer: Printer, locale: Locale = .current) {
+        printerID = printer.id
+        if status.state == .failed { outcome = .failed }
+        if let seconds = status.secondsPrinted, seconds > 0 {
+            hours = DecimalInput.text(for: (Decimal(seconds) / 3600).rounded(toPlaces: 2), locale: locale)
+        }
+        if let grams = status.plannedGrams, outcome == .succeeded, uses.count == 1 { uses[0].amount = DecimalInput.text(for: grams, locale: locale) }
+    }
+
     func validated(currencyCode: String, locale: Locale = .current) -> Result<Values, FieldErrors<Field>> {
         var check = FormCheck<Field>(locale: locale)
         var seen: Set<UUID> = []

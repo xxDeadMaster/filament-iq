@@ -56,6 +56,9 @@ struct RootView: View {
     @Environment(\.modelContext) private var context
     @State private var problem: String?
     @Query private var allSettings: [BusinessSettings]
+    @Query(filter: #Predicate<Printer> { !$0.isArchived }) private var printers: [Printer]
+    @State private var monitor = PrinterMonitor()
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         let accent = (allSettings.first?.accent ?? .violet).colors
@@ -89,6 +92,21 @@ struct RootView: View {
         .environment(\.business, BusinessContext(allSettings.first))
         .environment(router)
         .environment(conversation)
+        .environment(monitor)
+        .onChange(of: phase, initial: true) { listen() }
+        .onChange(of: printers.map(\.id)) { listen() }
+        .onDisappear { monitor.pause() }
+    }
+}
+
+extension RootView {
+    /// Printers are asked only while the app is open.
+    private func listen() {
+        switch phase {
+        case .active: monitor.start(printers.map { ($0.id, $0.name) })
+        case .background: monitor.pause()
+        default: break
+        }
     }
 }
 
