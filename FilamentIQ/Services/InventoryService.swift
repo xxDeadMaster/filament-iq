@@ -184,7 +184,7 @@ struct InventoryService {
 struct MaterialProfileService {
     let context: ModelContext
 
-    static let builtIn: [(name: String, technology: PrintTechnology, densityMicros: Int)] = [
+    nonisolated static let builtIn: [(name: String, technology: PrintTechnology, densityMicros: Int)] = [
         ("PLA", .fdm, 1_240_000), ("PLA+", .fdm, 1_240_000), ("PETG", .fdm, 1_270_000),
         ("ABS", .fdm, 1_040_000), ("ASA", .fdm, 1_070_000), ("TPU", .fdm, 1_210_000),
         ("Nylon", .fdm, 1_140_000), ("PC", .fdm, 1_200_000), ("PVA", .fdm, 1_230_000),
