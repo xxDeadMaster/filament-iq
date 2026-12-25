@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D2650"/><stop offset="1" stop-color="#090D1C"/></linearGradient>
+<linearGradient id="vc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A66BFF"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
+<linearGradient id="vcu" gradientUnits="userSpaceOnUse" x1="200" y1="200" x2="840" y2="860"><stop offset="0" stop-color="#A66BFF"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
+<linearGradient id="bright" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B3DFF"/><stop offset=".55" stop-color="#4F5BF5"/><stop offset="1" stop-color="#0FB5D6"/></linearGradient>
+<linearGradient id="warm" gradientUnits="userSpaceOnUse" x1="512" y1="150" x2="512" y2="880"><stop offset="0" stop-color="#FFC24B"/><stop offset=".55" stop-color="#FF7A3D"/><stop offset="1" stop-color="#F0386B"/></linearGradient>
+<linearGradient id="metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9D2E8"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#A9B4D0"/></linearGradient>
+</defs><rect width="1024" height="1024" fill="url(#bright)"/><g fill="none" stroke-linecap="round" stroke="#fff"><path d="M252 316 V708" stroke-width="104"/><circle cx="592" cy="512" r="196" stroke-width="104"/><path d="M650 616 L796 762" stroke="url(#bright)" stroke-width="164" opacity="0"/><path d="M712 684 L800 772" stroke-width="104"/></g></svg>

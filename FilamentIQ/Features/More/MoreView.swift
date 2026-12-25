@@ -17,6 +17,7 @@ struct MoreView: View {
             ScrollView {
                 VStack(spacing: Spacing.xl) {
                     profile
+                    SideloadCard()
                     group("Sales") {
                         row("Quotes and invoices", quotesStatus, "doc.text", ChartColor.revenue, .quotes, "more.quotes")
                         line

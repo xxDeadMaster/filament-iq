@@ -6,7 +6,7 @@ enum AppTab: Hashable {
 }
 
 enum MoreDestination: Hashable {
-    case quotes, customers, money, printers, assistant, backup, settings
+    case quotes, customers, money, printers, assistant, backup, settings, sideload
 }
 
 @MainActor
@@ -100,6 +100,7 @@ extension View {
                 case .backup: BackupView()
                 case .printers: PrintersView()
                 case .settings: SettingsView()
+                case .sideload: SideloadView()
                 }
             }
     }

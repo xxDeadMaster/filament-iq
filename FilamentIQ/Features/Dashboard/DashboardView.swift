@@ -103,6 +103,7 @@ private struct DashboardContent: View {
             ScrollView {
                 VStack(spacing: Spacing.l) {
                     noticeCard
+                    SideloadCard(onlyWhenSoon: true)
                     businessHeader
                     CardView {
                         periodControls
