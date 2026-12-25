@@ -167,7 +167,8 @@ final class PrinterMonitor {
 
     @ObservationIgnored private var announced: [UUID: Date] = [:]
     @ObservationIgnored private var settled: Set<UUID> = []
-    @ObservationIgnored private var activities: [UUID: Activity<PrintActivityAttributes>] = [:]
+    /// The system's name for each activity, and what it shows now.
+    @ObservationIgnored private var activities: [UUID: (name: String, content: PrintActivityAttributes.ContentState)] = [:]
 
     private func announce(_ id: UUID) {
         guard let printer = live[id] else { return }
@@ -180,12 +181,16 @@ final class PrinterMonitor {
         }
         let content = PrintActivityAttributes.ContentState(title: title, start: printer.started ?? .now, end: end, isPaused: printer.status.state == .paused)
         if let running = activities[id] {
-            if running.content.state != content { Task { await running.update(ActivityContent(state: content, staleDate: end.addingTimeInterval(600))) } }
+            if running.content != content {
+                activities[id]?.content = content
+                Task { await Self.change(running.name, to: content) }
+            }
         } else if ActivityAuthorizationInfo().areActivitiesEnabled {
             // Without the widget, for example when a sideloading app removed it, this fails and only the notification stays.
-            activities[id] = try? Activity.request(
+            let started = try? Activity.request(
                 attributes: PrintActivityAttributes(printer: names[id] ?? "Printer"), content: ActivityContent(state: content, staleDate: end.addingTimeInterval(600))
             )
+            activities[id] = started.map { ($0.id, content) }
         }
         guard announced[id].map({ abs($0.timeIntervalSince(end)) > 60 }) ?? true else { return }
         announced[id] = end
@@ -195,7 +200,18 @@ final class PrinterMonitor {
 
     private func endActivity(_ id: UUID) {
         guard let activity = activities.removeValue(forKey: id) else { return }
-        Task { await activity.end(nil, dismissalPolicy: .immediate) }
+        Task { await Self.change(activity.name, to: nil) }
+    }
+
+    /// Finds the activity again by name, because it may not be handed from one task to another. Nil ends it.
+    private nonisolated static func change(_ name: String, to content: PrintActivityAttributes.ContentState?) async {
+        for activity in Activity<PrintActivityAttributes>.activities where activity.id == name {
+            if let content {
+                await activity.update(ActivityContent(state: content, staleDate: content.end.addingTimeInterval(600)))
+            } else {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+        }
     }
 
     /// Activities outlive the app, so old ones are taken over or removed when it starts.
@@ -203,9 +219,10 @@ final class PrinterMonitor {
         guard activities.isEmpty else { return }
         for activity in Activity<PrintActivityAttributes>.activities {
             if let id = names.first(where: { $0.value == activity.attributes.printer })?.key, live[id]?.status.isActive ?? (connections[id] != nil) {
-                activities[id] = activity
+                activities[id] = (activity.id, activity.content.state)
             } else {
-                Task { await activity.end(nil, dismissalPolicy: .immediate) }
+                let name = activity.id
+                Task { await Self.change(name, to: nil) }
             }
         }
     }
