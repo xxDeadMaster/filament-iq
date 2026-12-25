@@ -110,7 +110,7 @@ struct ConnectPrinterView: View {
             if let secretName = connection.system.secretName {
                 InputField(label: secretName, text: $secret, capitalization: .never, identifier: "connect.secret")
                 Text(connection.system.secretHelp).font(.footnote).foregroundStyle(Palette.textSecondary)
-                Text("The code is kept in this iPhone's keychain. It is sent only to the printer.").font(.footnote).foregroundStyle(Palette.textSecondary)
+                Text("The code stays on this iPhone. It is sent only to the printer and is not part of your backups.").font(.footnote).foregroundStyle(Palette.textSecondary)
             }
             Button(isChecking ? "Checking" : "Connect") { connect(connection) }
                 .buttonStyle(PrimaryButtonStyle())

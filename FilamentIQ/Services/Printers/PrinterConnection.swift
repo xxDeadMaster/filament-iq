@@ -93,6 +93,7 @@ struct PrinterConnection: Codable, Equatable, Sendable {
 }
 
 /// Keeps connections in the iPhone's keychain, because they hold access codes. They are not part of backups.
+/// Some ways of signing an app leave it without a keychain. Then a protected file inside the app is used.
 enum ConnectionStore {
     private static let service = "com.xxdeadmaster.filamentiq.printers"
 
@@ -104,7 +105,9 @@ enum ConnectionStore {
         var request = query(id)
         request[kSecReturnData] = true
         var result: CFTypeRef?
-        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return nil }
+        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess, let data = result as? Data else {
+            return (try? Data(contentsOf: file(id))).flatMap { try? JSONDecoder().decode(PrinterConnection.self, from: $0) }
+        }
         return try? JSONDecoder().decode(PrinterConnection.self, from: data)
     }
 
@@ -115,10 +118,26 @@ enum ConnectionStore {
         item[kSecValueData] = data
         item[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         let status = SecItemAdd(item as CFDictionary, nil)
+        if status == errSecMissingEntitlement {
+            var url = file(id)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try url.setResourceValues(values)
+            return
+        }
         guard status == errSecSuccess else { throw PrinterLinkError.other("The connection could not be saved on this iPhone (code \(status)).") }
     }
 
-    static func remove(_ id: UUID) { SecItemDelete(query(id) as CFDictionary) }
+    static func remove(_ id: UUID) {
+        SecItemDelete(query(id) as CFDictionary)
+        try? FileManager.default.removeItem(at: file(id))
+    }
+
+    private static func file(_ id: UUID) -> URL {
+        URL.applicationSupportDirectory.appending(path: "Printer connections/\(id.uuidString).json")
+    }
 }
 
 enum PrinterLinkError: LocalizedError, Equatable {

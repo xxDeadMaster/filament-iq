@@ -73,8 +73,9 @@ private func web(_ body: String, status: String = "200 OK") -> Data {
         await #expect(throws: PrinterLinkError.wrongCode) {
             try await PrinterLink(connection: PrinterConnection(system: .prusa, host: "127.0.0.1", port: prusa.port, secret: "wrong")).firstStatus()
         }
+        let page = try await PretendPrinter { _ in web("<html>") }
         await #expect(throws: PrinterLinkError.notThisSystem) {
-            try await PrinterLink(connection: PrinterConnection(system: .octoPrint, host: "127.0.0.1", port: try await PretendPrinter { _ in web("<html>") }.port)).firstStatus()
+            try await PrinterLink(connection: PrinterConnection(system: .octoPrint, host: "127.0.0.1", port: page.port)).firstStatus()
         }
     }
 
