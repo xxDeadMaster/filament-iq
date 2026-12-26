@@ -20,6 +20,7 @@ struct ColorSwatch: View {
 
 struct MaterialRow: View {
     @Environment(\.business) private var business
+    @Environment(\.dynamicTypeSize) private var typeSize
     let material: Material
 
     var body: some View {
@@ -31,6 +32,8 @@ struct MaterialRow: View {
                         .font(.title3.weight(.semibold)).foregroundStyle(Palette.textPrimary)
                     Text(material.displayName)
                         .font(.subheadline).foregroundStyle(Palette.textSecondary)
+                    // Very large text needs the full width for the name.
+                    if typeSize.isAccessibilitySize { amount }
                     if material.shortfallMicros > 0 {
                         StatusBadge(text: "Short for open jobs", tone: .critical)
                     } else if material.isLowOnStock {
@@ -38,9 +41,7 @@ struct MaterialRow: View {
                     }
                 }
                 Spacer(minLength: Spacing.s)
-                Text(DisplayFormat.quantity(micros: material.remainingMicros, material.technology, business.measurement))
-                    .font(.title3.weight(.medium).monospacedDigit())
-                    .foregroundStyle(material.isLowOnStock ? Palette.warning : Palette.textPrimary)
+                if !typeSize.isAccessibilitySize { amount }
             }
             .multilineTextAlignment(.leading)
             .padding(.vertical, Spacing.s)
@@ -48,5 +49,12 @@ struct MaterialRow: View {
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+    }
+
+    private var amount: some View {
+        Text(DisplayFormat.quantity(micros: material.remainingMicros, material.technology, business.measurement))
+            .font(.title3.weight(.medium).monospacedDigit())
+            .foregroundStyle(material.isLowOnStock ? Palette.warning : Palette.textPrimary)
+            .lineLimit(1)
     }
 }

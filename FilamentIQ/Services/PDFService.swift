@@ -131,7 +131,7 @@ private struct QuotePainter {
     private let ink = UIColor(white: 0.12, alpha: 1)
     private let quiet = UIColor(white: 0.40, alpha: 1)
     private let rule = UIColor(white: 0.82, alpha: 1)
-    private let accent = UIColor(red: 0.427, green: 0.157, blue: 0.851, alpha: 1)
+    private let accent = UIColor(white: 0.05, alpha: 1)
     private let body = UIFont.systemFont(ofSize: 10)
     private let bold = UIFont.systemFont(ofSize: 10, weight: .semibold)
     private let small = UIFont.systemFont(ofSize: 8.5)

@@ -109,10 +109,10 @@ private struct DashboardContent: View {
         ScreenBackground {
             ScrollView {
                 VStack(spacing: Spacing.l) {
-                    noticeCard
-                    SideloadCard(onlyWhenSoon: true)
                     businessHeader
                     DashboardHero(material: heroMaterial, report: report, period: periodStepper)
+                    noticeCard
+                    SideloadCard(onlyWhenSoon: true)
                     PrintersNowCard(printers: printers)
                     CardView {
                         periodControls

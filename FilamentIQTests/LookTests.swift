@@ -18,6 +18,13 @@ import UIKit
         }
     }
 
+    @Test func namesGiveAColorWhenNoneWasPicked() {
+        #expect(ColorWords.hex(in: "Matte Black") == 0x141416)
+        #expect(ColorWords.hex(in: "orange red") == 0xC8202B)
+        #expect(ColorWords.hex(in: "Galaxy") == nil)
+        #expect(ColorWords.hex(in: "Predator") == nil, "Only whole words count")
+    }
+
     @Test func aNearlyEmptySpoolIsNotShownEmpty() {
         func step(_ level: Double) -> String { SpoolPicture.fileName(.fdm, level: level, part: "base", isLarge: true) }
         #expect(step(0) == "spool-base-0.jpg")

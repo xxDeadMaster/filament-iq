@@ -37,8 +37,11 @@ class AppFlowTestCase: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10), "\(identifier) is missing")
         scroll(to: field)
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-        let old = field.value as? String ?? ""
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count) + text)
+        // A slow simulator sometimes loses a key.
+        for _ in 0..<3 where field.value as? String != text {
+            let old = field.value as? String ?? ""
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count) + text)
+        }
         XCTAssertEqual(field.value as? String, text)
         closeKeyboard()
     }

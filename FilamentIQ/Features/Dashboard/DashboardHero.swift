@@ -12,12 +12,12 @@ struct DashboardHero<Stepper: View>: View {
         VStack(spacing: 0) {
             period
             if let material {
-                NavigationLink(value: material) { SpoolPicture(material, height: 264).contentShape(.rect) }
+                NavigationLink(value: material) { SpoolPicture(material, height: 236).contentShape(.rect) }
                     .buttonStyle(PressableStyle())
                     .accessibilityLabel("\(material.displayName), \(material.colorName)")
                     .accessibilityIdentifier("dashboard.material")
             } else {
-                SpoolPicture(hex: "", technology: .fdm, level: 1, height: 264)
+                SpoolPicture(hex: "", technology: .fdm, level: 1, height: 236)
             }
             VStack(spacing: 2) {
                 Text("Profit").foregroundStyle(Palette.textSecondary)
