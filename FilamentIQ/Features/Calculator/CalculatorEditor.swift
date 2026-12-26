@@ -178,7 +178,7 @@ struct CalculatorEditor: View {
             number("Power use", .watts, "W", evaluation)
             number("Electricity rate", .electricityRate, "\(currency) per kWh", evaluation)
             number("Printer rate", .hourlyRate, "\(currency) per hour", evaluation)
-            Toggle("Printer rate includes maintenance", isOn: $draft.rateIncludesMaintenance.animation())
+            Toggle("Printer rate includes maintenance", isOn: $draft.rateIncludesMaintenance.animation()).coloredControls()
                 .font(.subheadline).foregroundStyle(Palette.textSecondary)
         }
     }

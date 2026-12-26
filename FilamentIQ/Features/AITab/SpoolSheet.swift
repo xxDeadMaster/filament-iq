@@ -41,13 +41,11 @@ struct SpoolSheet: View {
     private func content(_ material: Material) -> some View {
         let left = DisplayFormat.quantity(micros: purchase.remainingMicros, material.technology, business.measurement)
         return VStack(spacing: Spacing.l) {
+            SpoolPicture(purchase, material, height: 230)
             CardView {
-                HStack(spacing: Spacing.m) {
-                    ColorSwatch(hex: material.colorHex, size: 60)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(material.displayName).font(.title3.weight(.semibold)).foregroundStyle(Palette.textPrimary)
-                        Text("\(material.typeName) · \(material.colorName)").foregroundStyle(Palette.textSecondary)
-                    }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(material.colorName).font(.title.weight(.semibold)).foregroundStyle(Palette.textPrimary)
+                    Text(material.displayName).foregroundStyle(Palette.textSecondary)
                 }
                 TileGrid {
                     MetricTile(label: "Left on this one", value: purchase.remainingMicros == 0 ? "Empty" : left)

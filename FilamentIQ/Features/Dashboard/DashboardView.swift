@@ -12,6 +12,7 @@ struct DashboardView: View {
     var body: some View {
         DashboardContent(sheet: $sheet)
             .navigationTitle("Dashboard")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     NavigationLink(value: MoreDestination.assistant) { Label("AI Studio", systemImage: "sparkles") }
@@ -108,9 +109,10 @@ private struct DashboardContent: View {
         ScreenBackground {
             ScrollView {
                 VStack(spacing: Spacing.l) {
+                    businessHeader
+                    DashboardHero(material: heroMaterial, report: report, period: periodStepper)
                     noticeCard
                     SideloadCard(onlyWhenSoon: true)
-                    businessHeader
                     PrintersNowCard(printers: printers)
                     CardView {
                         periodControls
@@ -182,9 +184,9 @@ private struct DashboardContent: View {
     private var businessHeader: some View {
         if let settings = allSettings.first, !settings.businessName.isEmpty {
             Text(settings.businessName)
-                .font(.title3.weight(.semibold))
+                .font(.subheadline)
                 .foregroundStyle(Palette.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity)
                 .accessibilityIdentifier("dashboard.businessName")
         } else {
             CardView {
@@ -213,23 +215,38 @@ private struct DashboardContent: View {
         .onChange(of: period) { anchor = .now }
         if period == .custom {
             Group {
-                DatePicker("From", selection: $customStart, in: ...customEnd, displayedComponents: .date)
-                DatePicker("To", selection: $customEnd, in: customStart..., displayedComponents: .date)
+                DatePicker("From", selection: $customStart, in: ...customEnd, displayedComponents: .date).coloredControls()
+                DatePicker("To", selection: $customEnd, in: customStart..., displayedComponents: .date).coloredControls()
             }
             .font(.subheadline).foregroundStyle(Palette.textSecondary)
-        } else {
-            HStack {
+        }
+    }
+
+    private var periodStepper: some View {
+        HStack {
+            if period != .custom {
                 Button("Earlier", systemImage: "chevron.left") { anchor = period.step(anchor, by: -1) }
                     .buttonStyle(IconButtonStyle())
-                Spacer()
-                Text(periodTitle).font(.headline).foregroundStyle(Palette.textPrimary).multilineTextAlignment(.center)
-                    .accessibilityIdentifier("analytics.period")
-                Spacer()
+            }
+            Spacer()
+            Text(periodTitle).font(.headline).foregroundStyle(Palette.textPrimary).multilineTextAlignment(.center)
+                .accessibilityIdentifier("analytics.period")
+            Spacer()
+            if period != .custom {
                 Button("Later", systemImage: "chevron.right") { anchor = period.step(anchor, by: 1) }
                     .buttonStyle(IconButtonStyle())
                     .disabled(interval.end > .now)
             }
         }
+        .frame(minHeight: 44)
+    }
+
+    /// What is being printed with, else what was used last, else the newest spool.
+    private var heroMaterial: Material? {
+        let printing = projects.lazy.filter(\.isActive).flatMap(\.parts).flatMap(\.jobs).first { $0.status == .printing }
+        if let material = printing?.materials.min(by: { $0.sortOrder < $1.sortOrder })?.material { return material }
+        if let material = runs.max(by: { $0.finishedAt < $1.finishedAt })?.usages.first?.purchase?.material { return material }
+        return materials.filter { !$0.isArchived }.max { $0.createdAt < $1.createdAt }
     }
 
     private var periodTitle: String {

@@ -49,7 +49,7 @@ struct LivePrinterLines: View {
                 }
                 if [.preparing, .printing, .paused].contains(state) {
                     if let progress = live.progress(now: time.date) {
-                        ProgressView(value: progress).tint(state == .paused ? Palette.warning : accent.foreground)
+                        ProgressView(value: progress).tint(state == .paused ? Palette.warning : Palette.highlight)
                             .accessibilityLabel("Progress").accessibilityValue(progress.formatted(.percent.precision(.fractionLength(0))))
                     }
                     Text(facts(status, now: time.date)).font(.footnote.monospacedDigit()).foregroundStyle(Palette.textSecondary)

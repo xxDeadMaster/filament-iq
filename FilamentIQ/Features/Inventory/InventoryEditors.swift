@@ -81,7 +81,7 @@ struct MaterialEditor: View {
 
     private var stockCard: some View {
         CardView {
-            Toggle("I have this in stock", isOn: $hasStock.animation())
+            Toggle("I have this in stock", isOn: $hasStock.animation()).coloredControls()
                 .font(.headline).foregroundStyle(Palette.textPrimary)
             if hasStock {
                 PurchaseFields(
@@ -187,7 +187,7 @@ private struct PurchaseFields: View {
             InputField(label: "Empty spool weight (optional)", text: $draft.emptyWeight, unit: "g", error: errors[.emptyWeight], identifier: "stock.empty")
         }
         FormRow(label: "Purchase date") {
-            DatePicker("Purchase date", selection: $draft.date, in: ...Date.now, displayedComponents: .date).labelsHidden()
+            DatePicker("Purchase date", selection: $draft.date, in: ...Date.now, displayedComponents: .date).labelsHidden().coloredControls()
         }
         InputField(label: "Supplier (optional)", text: $draft.supplier, capitalization: .words, identifier: "stock.supplier")
         InputField(label: "Storage location (optional)", text: $draft.location, identifier: "stock.location")

@@ -46,6 +46,7 @@ struct MaterialDetailView: View {
     private var content: some View {
         ScrollView {
             VStack(spacing: Spacing.l) {
+                SpoolPicture(material, height: 250)
                 summaryCard
                 stockCard
                 estimateCard
@@ -108,12 +109,9 @@ struct MaterialDetailView: View {
 
     private var summaryCard: some View {
         CardView {
-            HStack(spacing: Spacing.m) {
-                ColorSwatch(hex: material.colorHex, size: 44)
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text(material.colorName).font(.headline).foregroundStyle(Palette.textPrimary)
-                    Text(material.typeName).font(.subheadline).foregroundStyle(Palette.textSecondary)
-                }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(material.colorName).font(.title.weight(.semibold)).foregroundStyle(Palette.textPrimary)
+                Text(material.typeName).foregroundStyle(Palette.textSecondary)
             }
             TileGrid {
                 MetricTile(

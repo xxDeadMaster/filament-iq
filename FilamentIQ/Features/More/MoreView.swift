@@ -19,19 +19,19 @@ struct MoreView: View {
                     profile
                     SideloadCard()
                     group("Sales") {
-                        row("Quotes and invoices", quotesStatus, "doc.text", ChartColor.revenue, .quotes, "more.quotes")
+                        row("Quotes and invoices", quotesStatus, "doc.text", Palette.textPrimary, .quotes, "more.quotes")
                         line
-                        row("Customers", customers.isEmpty ? "None yet" : "\(customers.count) in your list", "person.2", ChartColor.revenue, .customers, "more.customers")
+                        row("Customers", customers.isEmpty ? "None yet" : "\(customers.count) in your list", "person.2", Palette.textPrimary, .customers, "more.customers")
                         line
-                        row("Payments and expenses", paidStatus, "banknote", ChartColor.revenue, .money, "more.money")
+                        row("Payments and expenses", paidStatus, "banknote", Palette.textPrimary, .money, "more.money")
                     }
                     group("Workshop") {
-                        row("Printers", printerStatus, "printer", ChartColor.profit, .printers, "more.printers")
+                        row("Printers", printerStatus, "printer", Palette.textPrimary, .printers, "more.printers")
                     }
                     group("App") {
-                        row("Settings", "Rates, tax, reminders and units", "gearshape", ChartColor.costs, .settings, "more.settings")
+                        row("Settings", "Rates, tax, reminders and units", "gearshape", Palette.textPrimary, .settings, "more.settings")
                         line
-                        row("Backup and data", backupStatus, "externaldrive", ChartColor.costs, .backup, "more.backup")
+                        row("Backup and data", backupStatus, "externaldrive", Palette.textPrimary, .backup, "more.backup")
                     }
                 }
                 .padding(Spacing.l)

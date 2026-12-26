@@ -102,7 +102,7 @@ enum ReportPDF {
 
     private static let ink = UIColor(white: 0.12, alpha: 1)
     private static let quiet = UIColor(white: 0.40, alpha: 1)
-    private static let accent = UIColor(red: 0.427, green: 0.157, blue: 0.851, alpha: 1)
+    private static let accent = UIColor(red: 0.761, green: 0.341, blue: 0.102, alpha: 1)
 
     private static func draw(_ document: ReportDocument, size: CGSize) {
         let margin: CGFloat = 48, right = size.width - margin, width = right - margin

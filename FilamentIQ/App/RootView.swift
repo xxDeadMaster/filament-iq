@@ -59,20 +59,20 @@ struct RootView: View {
     @Query(filter: #Predicate<Printer> { !$0.isArchived }) private var printers: [Printer]
     @State private var monitor = PrinterMonitor()
     @Environment(\.scenePhase) private var phase
+    @Environment(\.accent) private var accent
 
     var body: some View {
-        let accent = (allSettings.first?.accent ?? .violet).colors
         TabView(selection: $router.selectedTab) {
-            Tab("Dashboard", systemImage: "square.grid.2x2", value: AppTab.dashboard) {
+            Tab("Dashboard", systemImage: "chart.bar", value: AppTab.dashboard) {
                 NavigationStack { DashboardView().recordDestinations() }
             }
-            Tab("Calculator", systemImage: "function", value: AppTab.calculator) {
+            Tab("Calculator", systemImage: "plus.forwardslash.minus", value: AppTab.calculator) {
                 NavigationStack { CalculatorView() }
             }
             Tab("AI", systemImage: "sparkles", value: AppTab.ai) {
                 NavigationStack(path: $router.aiPath) { AITabView().recordDestinations() }
             }
-            Tab("Projects", systemImage: "square.stack.3d.up", value: AppTab.projects) {
+            Tab("Projects", systemImage: "cube", value: AppTab.projects) {
                 NavigationStack(path: $router.projectsPath) { ProjectsView().recordDestinations() }
             }
             Tab("More", systemImage: "ellipsis", value: AppTab.more) {
@@ -88,7 +88,6 @@ struct RootView: View {
             if found == nil { problem = "This label belongs to a spool that is not in your stock." }
         }
         .failureAlert("Spool not found", message: $problem)
-        .environment(\.accent, accent)
         .environment(\.business, BusinessContext(allSettings.first))
         .environment(router)
         .environment(conversation)

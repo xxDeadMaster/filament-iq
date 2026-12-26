@@ -22,7 +22,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .rates: "Electricity, labor, printers and markup"
         case .quotes: "Tax rate, valid days and terms"
         case .reminders: "Stock, maintenance and quotes"
-        case .appearance: "Metric or US units, accent color"
+        case .appearance: "Metric or US units"
         }
     }
 
@@ -205,9 +205,9 @@ struct SettingsPageView: View {
     private var remindersCard: some View {
         CardView {
             SectionTitle(text: "Reminders")
-            Toggle("Low stock", isOn: $draft.notifyLowStock)
-            Toggle("Printer maintenance", isOn: $draft.notifyMaintenance)
-            Toggle("Quotes about to expire", isOn: $draft.notifyQuoteExpiry)
+            Toggle("Low stock", isOn: $draft.notifyLowStock).coloredControls()
+            Toggle("Printer maintenance", isOn: $draft.notifyMaintenance).coloredControls()
+            Toggle("Quotes about to expire", isOn: $draft.notifyQuoteExpiry).coloredControls()
             Text("Sent at 9 in the morning. They are updated each time you use the app.").font(.footnote)
         }
         .font(.subheadline).foregroundStyle(Palette.textSecondary)
@@ -219,12 +219,6 @@ struct SettingsPageView: View {
             Picker("Show amounts in", selection: $draft.measurement) {
                 Text("Metric (g, ml, m)").tag(MeasurementSystem.metric)
                 Text("US (oz, fl oz, ft)").tag(MeasurementSystem.imperial)
-            }
-            .pickerStyle(.segmented)
-            SectionTitle(text: "Accent color").padding(.top, Spacing.m)
-            Picker("Accent color", selection: $draft.accent) {
-                Text("Violet").tag(AccentChoice.violet)
-                Text("Cyan").tag(AccentChoice.cyan)
             }
             .pickerStyle(.segmented)
             Text("For stronger outlines and text, turn on Increase Contrast in the iPhone's Settings app under Accessibility, Display and Text Size.")

@@ -2,17 +2,17 @@ import SwiftUI
 
 /// Text colors reach at least 4.5:1 contrast on both the background and cards.
 enum Palette {
-    static let background = Color(hex: 0x0B1020)
-    static let backgroundTop = Color(hex: 0x121A33)
-    static let surface = Color(hex: 0x141B2E)
-    static let surfaceTop = Color(hex: 0x1A2340)
-    static let field = Color(hex: 0x0E1526)
-    static let border = adaptive(0x2A3550, highContrast: 0x7C8AAB)
-    static let textPrimary = adaptive(0xF2F5FB, highContrast: 0xFFFFFF)
-    static let textSecondary = adaptive(0xA3AEC4, highContrast: 0xD5DCEA)
-    static let good = Color(hex: 0x34D399)
-    static let warning = Color(hex: 0xFBBF24)
-    static let critical = Color(hex: 0xF87171)
+    static let background = Color.black
+    static let surface = Color(hex: 0x101012)
+    static let field = Color(hex: 0x1C1C1F)
+    static let border = adaptive(0x2A2A2E, highContrast: 0x8A8A92)
+    static let textPrimary = Color.white
+    static let textSecondary = adaptive(0xA9A9B0, highContrast: 0xDADAE0)
+    /// The only color of the app itself. All others belong to the user's materials or carry a meaning.
+    static let highlight = Color(hex: 0xE0823E)
+    static let good = Color(hex: 0x63D297)
+    static let warning = Color(hex: 0xF2B84B)
+    static let critical = Color(hex: 0xFF8A70)
 
     /// Stronger when Increase Contrast is on in the iPhone's Accessibility settings.
     private static func adaptive(_ normal: UInt32, highContrast: UInt32) -> Color {
@@ -20,13 +20,13 @@ enum Palette {
     }
 }
 
-/// Chart colors that stay apart for color-blind readers. Each measure always keeps its own.
+/// Chart colors that differ in lightness, so they stay apart for everyone. Each measure always keeps its own.
 enum ChartColor {
-    static let profit = Color(hex: 0xE0822E)
-    static let revenue = Color(hex: 0x0FA5BF)
-    static let costs = Color(hex: 0x8B6CF0)
+    static let profit = Palette.highlight
+    static let revenue = Color(hex: 0xE4E4E8)
+    static let costs = Color(hex: 0x8A8A93)
     /// The period before, drawn behind.
-    static let before = Color(hex: 0x3D4A6B)
+    static let before = Color(hex: 0x38383E)
 }
 
 struct AccentColors: Equatable {
@@ -38,19 +38,8 @@ struct AccentColors: Equatable {
     let onFill: Color
 }
 
-extension AccentChoice {
-    var colors: AccentColors {
-        switch self {
-        case .violet:
-            AccentColors(foreground: Color(hex: 0xA78BFA), fill: Color(hex: 0x7C3AED), onFill: .white)
-        case .cyan:
-            AccentColors(foreground: Color(hex: 0x22D3EE), fill: Color(hex: 0x22D3EE), onFill: Palette.background)
-        }
-    }
-}
-
 extension EnvironmentValues {
-    @Entry var accent: AccentColors = AccentChoice.violet.colors
+    @Entry var accent: AccentColors = AccentColors(foreground: .white, fill: .white, onFill: .black)
 }
 
 enum Spacing {
@@ -63,8 +52,8 @@ enum Spacing {
 }
 
 enum Radius {
-    static let card: CGFloat = 16
-    static let control: CGFloat = 12
+    static let card: CGFloat = 22
+    static let control: CGFloat = 14
 }
 
 extension Color {

@@ -211,7 +211,7 @@ struct PaymentEditor: View {
                     unit: currency, error: errors[.tax], identifier: "payment.tax"
                 )
                 Text("Tax you collect is not counted as revenue.").font(.footnote).foregroundStyle(Palette.textSecondary)
-                DatePicker("Received", selection: $draft.date, in: ...Date.now, displayedComponents: .date)
+                DatePicker("Received", selection: $draft.date, in: ...Date.now, displayedComponents: .date).coloredControls()
                     .font(.subheadline).foregroundStyle(Palette.textSecondary)
                 InputField(label: "Notes, such as cash or card (optional)", text: $draft.notes, identifier: "payment.notes")
             }
@@ -259,7 +259,7 @@ struct ExpenseEditor: View {
                     }
                     .labelsHidden()
                 }
-                DatePicker("Date", selection: $draft.date, in: ...Date.now, displayedComponents: .date)
+                DatePicker("Date", selection: $draft.date, in: ...Date.now, displayedComponents: .date).coloredControls()
                 FormRow(label: "Project") {
                     Picker("Project", selection: $draft.projectID) {
                         Text("None").tag(UUID?.none)
@@ -267,7 +267,7 @@ struct ExpenseEditor: View {
                     }
                     .labelsHidden()
                 }
-                Toggle("My job costs already include this", isOn: $draft.isCoveredByJobCosts)
+                Toggle("My job costs already include this", isOn: $draft.isCoveredByJobCosts).coloredControls()
                 Text("Turn this on for costs such as a power bill, or hardware you added to a print. It then counts as money spent, but is not taken from profit twice.")
                     .font(.footnote)
                 InputField(label: "Notes (optional)", text: $draft.notes, isMultiline: true, identifier: "expense.notes")

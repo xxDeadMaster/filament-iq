@@ -1,3 +1,7 @@
+**New in 0.10.0**
+- A completely new look: black, calm, and built around your materials.
+- Every spool and resin bottle is shown in its real color and as full as it really is, in your stock, after a scan and on the Dashboard.
+
 **New in 0.9.0**
 - Connect printers over Wi-Fi: Bambu Lab, Klipper, OctoPrint, Prusa and Elegoo. The app looks for them, adds them, and shows what is printing and the time left. It only reads and never controls a printer.
 - Print timers for every other printer, with the time left on the Lock Screen and a notification when a print should be done.
