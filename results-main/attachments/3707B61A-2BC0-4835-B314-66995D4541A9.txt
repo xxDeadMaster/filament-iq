@@ -1,0 +1,27 @@
+NORMAL TEXT
+Dashboard: Contrast failed | 48 'Profit' 
+Dashboard: Contrast failed | 48 '$12.13 less than at this point in November' 
+Calculator: not checked, Audit failed to complete in time
+AI: Contrast nearly passed | 45 'Saved calculations' 
+AI: Text clipped | 45 'Saved calculations' 
+Projects: Text clipped | 45 'Project or customer' 
+More: Contrast failed | 48 'Rates, tax, reminders and units' 
+More: Contrast failed | 48 'Backup and data' 
+More: Contrast failed | 48 'Showing sample data' 
+More: Text clipped | 48 'Payments and expenses' 
+VERY LARGE TEXT
+Dashboard: Contrast failed | 48 'You are looking at sample data' 
+Dashboard: Contrast failed | 48 'Tap to go back to your own records' 
+Calculator: Contrast failed | 48 'Cable clips' 
+Calculator: Contrast failed | 48 'FDM · 40 pieces · Dec 26, 2026' 
+Calculator: Contrast failed | 48 '$43.60' 
+Calculator: Text clipped | 45 'Saved calculations' 
+AI: Contrast failed | ?
+AI: Contrast failed | 48 'Grey' 
+AI: Text clipped | ?
+AI: Text clipped | 48 'Material' 
+AI: Text clipped | ?
+AI: Text clipped | 45 'Search your stock' 
+Projects: Text clipped | 45 'Project or customer' 
+More: Contrast failed | 48 '3 in your list' 
+More: Contrast failed | 48 'Payments and expenses' 

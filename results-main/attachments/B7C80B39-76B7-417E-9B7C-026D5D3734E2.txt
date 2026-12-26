@@ -1,0 +1,3 @@
+Read records: 0.227740875 seconds
+Dashboard, first time: 1.257606958 seconds
+Dashboard, after that: 0.088492291 seconds
