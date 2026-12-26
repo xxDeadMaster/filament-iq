@@ -10,7 +10,7 @@ struct FilamentIQWidgets: WidgetBundle {
 
 /// The running print on the Lock Screen and in the Dynamic Island. The time counts down by itself.
 struct PrintActivityWidget: Widget {
-    private let accent = Color(red: 0.65, green: 0.55, blue: 0.98)
+    private let accent = Color(red: 0.878, green: 0.51, blue: 0.243)
 
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: PrintActivityAttributes.self) { context in
@@ -25,7 +25,7 @@ struct PrintActivityWidget: Widget {
             }
             .padding()
             .foregroundStyle(.white)
-            .activityBackgroundTint(Color(red: 0.05, green: 0.07, blue: 0.14))
+            .activityBackgroundTint(Color.black)
             .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {

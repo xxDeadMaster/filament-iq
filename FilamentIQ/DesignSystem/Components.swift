@@ -5,11 +5,7 @@ struct ScreenBackground<Content: View>: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [Palette.backgroundTop, Palette.background],
-                startPoint: .top, endPoint: .center
-            )
-            .ignoresSafeArea()
+            Palette.background.ignoresSafeArea()
             content
         }
     }
@@ -21,20 +17,14 @@ struct CardView<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Spacing.l)
+            .padding(Spacing.xl - 4)
             .cardBackground()
     }
 }
 
 extension View {
     func cardBackground() -> some View {
-        background(
-            LinearGradient(colors: [Palette.surfaceTop, Palette.surface], startPoint: .top, endPoint: .bottom),
-            in: .rect(cornerRadius: Radius.card)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.card).strokeBorder(Palette.border, lineWidth: 1)
-        }
+        background(Palette.surface, in: .rect(cornerRadius: Radius.card))
     }
 }
 
@@ -51,18 +41,17 @@ struct TileGrid<Content: View>: View {
     }
 }
 
-/// A small colored square with a symbol, for lists of places to go.
+/// A quiet symbol in front of a row, always as wide as the others.
 struct IconTile: View {
     let symbol: String
     let color: Color
-    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 36
+    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 32
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.body.weight(.semibold))
+            .font(.title3)
             .foregroundStyle(color)
             .frame(width: size, height: size)
-            .background(color.opacity(0.16), in: .rect(cornerRadius: 10))
             .accessibilityHidden(true)
     }
 }
@@ -120,7 +109,7 @@ struct ShareRow: View {
                 }
             }
             .font(.subheadline)
-            Capsule().fill(Palette.field).frame(height: 6)
+            Capsule().fill(Palette.border).frame(height: 4)
                 .overlay(alignment: .leading) {
                     GeometryReader { space in
                         Capsule().fill(color).frame(width: max(share > 0 ? 6 : 0, space.size.width * min(max(share, 0), 1)))
@@ -178,7 +167,7 @@ struct SectionTitle: View {
 
     var body: some View {
         Text(text)
-            .font(.headline)
+            .font(.title3.weight(.semibold))
             .foregroundStyle(Palette.textPrimary)
             .accessibilityAddTraits(.isHeader)
     }
@@ -240,11 +229,9 @@ struct StatusBadge: View {
 
     var body: some View {
         Label(text, systemImage: tone.symbol)
-            .font(.caption.weight(.semibold))
+            .font(.footnote.weight(.medium))
             .foregroundStyle(tone.color)
-            .padding(.horizontal, Spacing.s)
-            .padding(.vertical, Spacing.xs)
-            .background(tone.color.opacity(0.14), in: .capsule)
+            .padding(.vertical, 2)
     }
 }
 
@@ -293,7 +280,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .foregroundStyle(isEnabled ? accent.onFill : Palette.textSecondary)
             .frame(maxWidth: .infinity, minHeight: 50)
             .padding(.horizontal, Spacing.l)
-            .background(isEnabled ? accent.fill : Palette.border, in: .rect(cornerRadius: Radius.control))
+            .background(isEnabled ? accent.fill : Palette.field, in: .capsule)
             .opacity(configuration.isPressed ? 0.8 : 1)
             .contentShape(.rect)
     }
@@ -308,9 +295,7 @@ struct SecondaryButtonStyle: ButtonStyle {
             .foregroundStyle(accent.foreground)
             .frame(maxWidth: .infinity, minHeight: 50)
             .padding(.horizontal, Spacing.l)
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.control).strokeBorder(Palette.border, lineWidth: 1)
-            }
+            .background(Palette.field, in: .capsule)
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(.rect)
     }
@@ -328,7 +313,9 @@ struct InputField: View {
     let identifier: String
 
     @Environment(\.accent) private var accent
+    @Environment(\.colorSchemeContrast) private var contrast
     @FocusState private var isFocused: Bool
+    private var isHighContrast: Bool { contrast == .increased }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
@@ -364,7 +351,7 @@ struct InputField: View {
             .background(Palette.field, in: .rect(cornerRadius: Radius.control))
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.control)
-                    .strokeBorder(borderColor, lineWidth: borderColor == Palette.border ? 1 : 1.5)
+                    .strokeBorder(borderColor, lineWidth: 1.5)
             }
             .contentShape(.rect)
             .onTapGesture { isFocused = true }
@@ -379,7 +366,7 @@ struct InputField: View {
 
     private var borderColor: Color {
         if error != nil { return Palette.critical }
-        return isFocused ? accent.foreground : Palette.border
+        return isFocused ? accent.foreground : isHighContrast ? Palette.border : .clear
     }
 }
 
@@ -429,4 +416,9 @@ struct DetailRow: View {
 @MainActor
 func hideKeyboard() {
     UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+}
+
+extension View {
+    /// White on white would hide a switch that is on and the chosen day of a calendar.
+    func coloredControls() -> some View { tint(Palette.highlight) }
 }

@@ -314,8 +314,8 @@ struct RunEditor: View {
                 } else {
                     Text("Enter the time and material this attempt really used.").font(.footnote).foregroundStyle(Palette.textSecondary)
                 }
-                Toggle("This is a reprint", isOn: $draft.isReprint).font(.subheadline).foregroundStyle(Palette.textSecondary)
-                DatePicker("Finished", selection: $draft.date, in: ...Date.now).font(.subheadline).foregroundStyle(Palette.textSecondary)
+                Toggle("This is a reprint", isOn: $draft.isReprint).font(.subheadline).foregroundStyle(Palette.textSecondary).coloredControls()
+                DatePicker("Finished", selection: $draft.date, in: ...Date.now).font(.subheadline).foregroundStyle(Palette.textSecondary).coloredControls()
             }
             CardView {
                 SectionTitle(text: "Printer and time")

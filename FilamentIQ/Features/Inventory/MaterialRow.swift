@@ -23,12 +23,13 @@ struct MaterialRow: View {
     let material: Material
 
     var body: some View {
-        CardView {
-            HStack(spacing: Spacing.m) {
-                ColorSwatch(hex: material.colorHex)
+        VStack(spacing: 0) {
+            HStack(spacing: Spacing.l) {
+                SpoolPicture(material)
                 VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text(material.displayName).font(.headline).foregroundStyle(Palette.textPrimary)
-                    Text("\(material.typeName) · \(material.colorName)")
+                    Text(material.colorName.isEmpty ? material.displayName : material.colorName)
+                        .font(.title3.weight(.semibold)).foregroundStyle(Palette.textPrimary)
+                    Text(material.displayName)
                         .font(.subheadline).foregroundStyle(Palette.textSecondary)
                     if material.shortfallMicros > 0 {
                         StatusBadge(text: "Short for open jobs", tone: .critical)
@@ -38,9 +39,12 @@ struct MaterialRow: View {
                 }
                 Spacer(minLength: Spacing.s)
                 Text(DisplayFormat.quantity(micros: material.remainingMicros, material.technology, business.measurement))
-                    .font(.headline.monospacedDigit())
-                    .foregroundStyle(Palette.textPrimary)
+                    .font(.title3.weight(.medium).monospacedDigit())
+                    .foregroundStyle(material.isLowOnStock ? Palette.warning : Palette.textPrimary)
             }
+            .multilineTextAlignment(.leading)
+            .padding(.vertical, Spacing.s)
+            Palette.border.frame(height: 1)
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)

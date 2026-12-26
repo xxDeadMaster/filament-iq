@@ -373,10 +373,10 @@ struct ProjectEditor: View {
             CardView {
                 InputField(label: "Project name", text: $draft.name, error: errors[.name], identifier: "project.name")
                 CustomerPicker(customerID: $draft.customerID)
-                Toggle("Due date", isOn: $draft.hasDueDate.animation())
+                Toggle("Due date", isOn: $draft.hasDueDate.animation()).coloredControls()
                     .font(.subheadline).foregroundStyle(Palette.textSecondary)
                 if draft.hasDueDate {
-                    DatePicker("Due", selection: $draft.dueDate, displayedComponents: .date)
+                    DatePicker("Due", selection: $draft.dueDate, displayedComponents: .date).coloredControls()
                         .font(.subheadline).foregroundStyle(Palette.textSecondary)
                 }
                 InputField(label: "Description (optional)", text: $draft.details, isMultiline: true, identifier: "project.details")

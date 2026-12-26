@@ -177,13 +177,10 @@ struct ScanView: View {
     private func productCard(_ product: ScannedProduct) -> some View {
         let known = (try? ScanService.existing(product, context)) ?? nil
         return CardView {
-            HStack(spacing: Spacing.m) {
-                ColorSwatch(hex: product.colorHex, size: 52)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(product.brand) \(product.productName.isEmpty ? product.typeName : product.productName)")
-                        .font(.title3.weight(.semibold)).foregroundStyle(Palette.textPrimary)
-                    Text(product.colorName).foregroundStyle(Palette.textSecondary)
-                }
+            SpoolPicture(hex: product.colorHex, technology: product.technology, level: 1, height: 210).frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(product.colorName).font(.title.weight(.semibold)).foregroundStyle(Palette.textPrimary)
+                Text("\(product.brand) \(product.productName.isEmpty ? product.typeName : product.productName)").foregroundStyle(Palette.textSecondary)
             }
             StatusBadge(text: badge(product.source), tone: product.source == .labelOnly ? .warning : .good)
             details(product)
@@ -239,7 +236,7 @@ struct ScanView: View {
     private func addedCard(_ product: ScannedProduct, _ spools: [MaterialPurchase]) -> some View {
         CardView {
             VStack(spacing: Spacing.m) {
-                Image(systemName: "checkmark.circle.fill").font(.system(size: 52)).foregroundStyle(Palette.good).accessibilityHidden(true)
+                SpoolPicture(hex: product.colorHex, technology: product.technology, level: 1, height: 190)
                 Text("Added \(spools.count == 1 ? "" : "\(spools.count) × ")\(product.brand) \(product.colorName)")
                     .font(.title3.weight(.semibold)).foregroundStyle(Palette.textPrimary).multilineTextAlignment(.center)
                 Text("Print a label for it. When the spool is empty, scan the label to see exactly what to buy again.")

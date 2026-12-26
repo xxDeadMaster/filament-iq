@@ -16,7 +16,7 @@ struct SideloadRing: View {
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
                 Text("\(left.days > 0 ? left.days : left.hours)")
-                    .font(.system(.title2, design: .rounded, weight: .bold).monospacedDigit()).foregroundStyle(Palette.textPrimary)
+                    .font(.title2.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.textPrimary)
                 Text(left.days > 0 ? (left.days == 1 ? "day" : "days") : (left.hours == 1 ? "hour" : "hours"))
                     .font(.caption2).foregroundStyle(Palette.textSecondary)
             }
@@ -78,7 +78,7 @@ struct SideloadView: View {
                     if let clock {
                         TimelineView(.periodic(from: .now, by: 1)) { time in countdown(clock, time.date) }
                         CardView {
-                            Toggle("Remind me before it ends", isOn: $reminds)
+                            Toggle("Remind me before it ends", isOn: $reminds).coloredControls()
                                 .foregroundStyle(Palette.textPrimary).accessibilityIdentifier("sideload.reminder")
                             Text("You get a reminder one day before, and again three hours before.")
                                 .font(.footnote).foregroundStyle(Palette.textSecondary)
@@ -155,7 +155,7 @@ struct SideloadView: View {
     private func unit(_ value: Int, _ name: String) -> some View {
         VStack(spacing: 2) {
             Text(value.formatted(.number.precision(.integerLength(2...))))
-                .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit()).foregroundStyle(Palette.textPrimary)
+                .font(.largeTitle.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.textPrimary)
                 .lineLimit(1).minimumScaleFactor(0.5)
             Text(name).font(.caption).foregroundStyle(Palette.textSecondary).lineLimit(1).minimumScaleFactor(0.6)
         }

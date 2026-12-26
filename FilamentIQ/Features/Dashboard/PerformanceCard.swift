@@ -91,18 +91,18 @@ struct PerformanceCard: View {
 
     private func headlineText(_ selected: Int?) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text(selected.map { "\(measure.rawValue), \(name(of: report.points[$0]))" } ?? measure.rawValue)
-                .font(.subheadline).foregroundStyle(Palette.textSecondary)
-            Text(money(selected.map { measure.minor(report.points[$0]) } ?? measure.minor(report)))
-                .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
-                .foregroundStyle(Palette.textPrimary)
-                .lineLimit(1).minimumScaleFactor(0.6)
-                .contentTransition(.numericText())
             if let selected {
+                Text("\(measure.rawValue), \(name(of: report.points[selected]))").font(.subheadline).foregroundStyle(Palette.textSecondary)
+                Text(money(measure.minor(report.points[selected])))
+                    .font(.title.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(Palette.textPrimary)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .contentTransition(.numericText())
                 Text(before.points.indices.contains(selected)
                     ? "\(money(measure.minor(before.points[selected]))) at the same point in \(beforeName)" : "No matching point in \(beforeName)")
                     .font(.subheadline).foregroundStyle(Palette.textSecondary)
             } else {
+                SectionTitle(text: measure.rawValue)
                 changeLine
             }
         }
@@ -203,7 +203,7 @@ struct PerformanceCard: View {
                     .background(Palette.field, in: .rect(cornerRadius: Radius.control))
                     .overlay {
                         RoundedRectangle(cornerRadius: Radius.control)
-                            .strokeBorder(item == measure ? item.color : Palette.border, lineWidth: item == measure ? 2 : 1)
+                            .strokeBorder(item == measure ? Palette.textPrimary : .clear, lineWidth: 1.5)
                     }
                     .contentShape(.rect)
                 }

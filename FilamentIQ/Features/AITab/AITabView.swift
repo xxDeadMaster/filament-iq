@@ -3,7 +3,6 @@ import SwiftUI
 
 /// The stock and everything the app can find out about it: scan, ask, search.
 struct AITabView: View {
-    @Environment(\.accent) private var accent
     @Environment(\.business) private var business
     @Query private var materials: [Material]
     @State private var filter = MaterialFilter()
@@ -14,9 +13,8 @@ struct AITabView: View {
         let shown = filter.apply(to: materials)
         ScreenBackground {
             ScrollView {
-                LazyVStack(spacing: Spacing.m) {
-                    scanCard
-                    askCard
+                LazyVStack(spacing: 0) {
+                    actions.padding(.bottom, Spacing.l)
                     if materials.isEmpty {
                         CardView {
                             EmptyStateView(
@@ -50,34 +48,21 @@ struct AITabView: View {
         .sheet(isPresented: $isScanning) { ScanView() }
     }
 
-    private var scanCard: some View {
-        Button { isScanning = true } label: {
-            HStack(spacing: Spacing.l) {
-                Image(systemName: "barcode.viewfinder").font(.system(size: 34, weight: .semibold)).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Scan and add").font(.title3.weight(.bold))
-                    Text("Spool, box, bottle or your own label").font(.subheadline).opacity(0.9)
-                }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(accent.onFill)
-            .padding(Spacing.l).frame(maxWidth: .infinity, minHeight: 88)
-            .background(accent.fill, in: .rect(cornerRadius: Radius.card))
-            .contentShape(.rect)
+    private var actions: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.m) { scanButton; askLink.fixedSize(horizontal: true, vertical: false) }
+            VStack(spacing: Spacing.m) { scanButton; askLink }
         }
-        .buttonStyle(PressableStyle())
-        .accessibilityIdentifier("inventory.scan")
     }
 
-    private var askCard: some View {
-        NavigationLink(value: MoreDestination.assistant) {
-            CardView {
-                RowLabel(title: "Ask AI", detail: "\u{201C}Do I have enough material for my jobs?\u{201D}") { IconTile(symbol: "sparkles", color: accent.foreground) }
-            }
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityIdentifier("ai.open")
+    private var scanButton: some View {
+        Button { isScanning = true } label: { Label("Scan a label", systemImage: "barcode.viewfinder").lineLimit(1) }
+            .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("inventory.scan")
+    }
+
+    private var askLink: some View {
+        NavigationLink(value: MoreDestination.assistant) { Text("Ask AI").lineLimit(1) }
+            .buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("ai.open")
     }
 
     private var stockHeader: some View {

@@ -39,10 +39,10 @@ struct QuoteEditor: View {
             CardView {
                 InputField(label: "Title, such as the project name", text: $draft.title, identifier: "quote.title")
                 CustomerPicker(customerID: $draft.customerID)
-                DatePicker("Quote date", selection: $draft.issueDate, displayedComponents: .date)
-                Toggle("Expires", isOn: $draft.expires.animation())
+                DatePicker("Quote date", selection: $draft.issueDate, displayedComponents: .date).coloredControls()
+                Toggle("Expires", isOn: $draft.expires.animation()).coloredControls()
                 if draft.expires {
-                    DatePicker("Valid until", selection: $draft.expirationDate, displayedComponents: .date)
+                    DatePicker("Valid until", selection: $draft.expirationDate, displayedComponents: .date).coloredControls()
                     if let error = errors[.expiration] { errorText(error) }
                 }
             }

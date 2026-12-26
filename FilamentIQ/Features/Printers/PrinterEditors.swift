@@ -38,7 +38,7 @@ struct PrinterEditor: View {
                 InputField(label: "Power use while printing", text: $draft.watts, unit: "W", error: errors[.watts], keyboard: .numberPad, identifier: "printer.watts")
                 InputField(label: "Hours already on it", text: $draft.startingHours, unit: "h", error: errors[.hours], identifier: "printer.hours")
                 InputField(label: "Hourly rate", text: $draft.rate, unit: "\(currency) per hour", error: errors[.rate], identifier: "printer.rate")
-                Toggle("Rate includes maintenance", isOn: $draft.rateIncludesMaintenance)
+                Toggle("Rate includes maintenance", isOn: $draft.rateIncludesMaintenance).coloredControls()
                     .font(.subheadline).foregroundStyle(Palette.textSecondary)
                 if let suggested {
                     Button("Use suggested rate of \(DisplayFormat.rate(micros: suggested, currencyCode: currency))") {
@@ -55,10 +55,10 @@ struct PrinterEditor: View {
                 InputField(label: "Purchase price", text: $draft.price, unit: currency, error: errors[.price], identifier: "printer.price")
                 InputField(label: "Expected life", text: $draft.lifespan, unit: "h", error: errors[.lifespan], keyboard: .numberPad, identifier: "printer.lifespan")
                 InputField(label: "Resale value at the end", text: $draft.salvage, unit: currency, error: errors[.salvage], identifier: "printer.salvage")
-                Toggle("Purchase date", isOn: $draft.hasPurchaseDate.animation())
+                Toggle("Purchase date", isOn: $draft.hasPurchaseDate.animation()).coloredControls()
                     .font(.subheadline).foregroundStyle(Palette.textSecondary)
                 if draft.hasPurchaseDate {
-                    DatePicker("Purchased", selection: $draft.purchaseDate, in: ...Date.now, displayedComponents: .date)
+                    DatePicker("Purchased", selection: $draft.purchaseDate, in: ...Date.now, displayedComponents: .date).coloredControls()
                         .font(.subheadline).foregroundStyle(Palette.textSecondary)
                 }
             }
@@ -131,7 +131,7 @@ struct MaintenanceEditor: View {
                 SectionTitle(text: "Work done")
                 InputField(label: "What was done", text: $draft.title, error: errors[.title], identifier: "maintenance.title")
                 FormRow(label: "Date") {
-                    DatePicker("Date", selection: $draft.date, in: ...Date.now, displayedComponents: .date).labelsHidden()
+                    DatePicker("Date", selection: $draft.date, in: ...Date.now, displayedComponents: .date).labelsHidden().coloredControls()
                 }
                 InputField(label: "Cost", text: $draft.cost, unit: printer.currencyCode, error: errors[.cost], identifier: "maintenance.cost")
                 InputField(label: "Printer hours at the time", text: $draft.hours, unit: "h", error: errors[.hours], identifier: "maintenance.hours")
@@ -139,11 +139,11 @@ struct MaintenanceEditor: View {
             }
             CardView {
                 SectionTitle(text: "Next time")
-                Toggle("Due on a date", isOn: $draft.remindsByDate.animation())
+                Toggle("Due on a date", isOn: $draft.remindsByDate.animation()).coloredControls()
                 if draft.remindsByDate {
-                    DatePicker("Due date", selection: $draft.dueDate, displayedComponents: .date)
+                    DatePicker("Due date", selection: $draft.dueDate, displayedComponents: .date).coloredControls()
                 }
-                Toggle("Due after printing hours", isOn: $draft.remindsByHours.animation())
+                Toggle("Due after printing hours", isOn: $draft.remindsByHours.animation()).coloredControls()
                     .accessibilityIdentifier("maintenance.byHours")
                 if draft.remindsByHours {
                     InputField(label: "Hours until due", text: $draft.hoursUntilDue, unit: "h", error: errors[.dueHours], identifier: "maintenance.dueHours")
